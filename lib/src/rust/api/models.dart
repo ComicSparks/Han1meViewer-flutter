@@ -484,6 +484,9 @@ class HanimeVideo {
   final String? currentUserId;
   final String? originalComic;
 
+  /// 影片页 `#tab-comments-count` 上的评论总数。评论列表是分批加载的，条数不是总数。
+  final int? commentCount;
+
   const HanimeVideo({
     required this.videoCode,
     required this.title,
@@ -506,6 +509,7 @@ class HanimeVideo {
     this.csrfToken,
     this.currentUserId,
     this.originalComic,
+    this.commentCount,
   });
 
   static Future<HanimeVideo> default_() =>
@@ -533,7 +537,8 @@ class HanimeVideo {
       isUnlike.hashCode ^
       csrfToken.hashCode ^
       currentUserId.hashCode ^
-      originalComic.hashCode;
+      originalComic.hashCode ^
+      commentCount.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -560,7 +565,8 @@ class HanimeVideo {
           isUnlike == other.isUnlike &&
           csrfToken == other.csrfToken &&
           currentUserId == other.currentUserId &&
-          originalComic == other.originalComic;
+          originalComic == other.originalComic &&
+          commentCount == other.commentCount;
 }
 
 class HomeBanner {
@@ -1210,6 +1216,8 @@ class VideoComments {
   final List<VideoComment> comments;
   final String? currentUserId;
   final String? csrfToken;
+
+  /// 站点显示的评论总数。列表长度不是总数。
   final int? total;
 
   const VideoComments({

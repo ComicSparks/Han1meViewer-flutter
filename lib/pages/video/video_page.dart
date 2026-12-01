@@ -63,7 +63,11 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   String get _title => _video?.title ?? widget.localTitle ?? widget.videoCode;
   int? _commentTotal;
 
-  String _commentTitle(AppLocalizations l) => _commentTotal == null ? l.comments : '${l.comments} $_commentTotal';
+  String _commentTitle(AppLocalizations l) {
+    final total = _commentTotal;
+    if (total == null || total <= 0) return l.comments;
+    return '${l.comments} ($total)';
+  }
 
   Widget _comments() => CommentsView(
         videoCode: widget.videoCode,
@@ -73,7 +77,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
       );
 
   void _onCommentTotal(int? total) {
-    if (!mounted || total == _commentTotal) return;
+    if (!mounted || total == null || total == _commentTotal) return;
     setState(() => _commentTotal = total);
   }
 
@@ -124,6 +128,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
         _watchLater = v.isWatchLater;
         _lists = {for (final m in v.myLists) m.code: m.selected};
         _subscribed = v.artist?.post?.subscribed;
+        if (v.commentCount != null) _commentTotal = v.commentCount;
       });
       local.historyUpsert(
         item: WatchHistory(

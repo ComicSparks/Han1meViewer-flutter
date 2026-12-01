@@ -28,6 +28,45 @@ class SearchFilter {
   int get count =>
       [genre, sort, date, duration].where((e) => e != null).length + tags.length + brands.length + (broad ? 1 : 0);
 
+  /// 把首页「更多」链接的 query 填进筛选。返回其中的关键词，空值忽略。
+  String? applyRawQuery(String raw) {
+    final Uri uri;
+    try {
+      uri = Uri.parse('https://local.invalid/?$raw');
+    } on FormatException {
+      return null;
+    }
+    final params = uri.queryParametersAll;
+    String? one(String key) {
+      for (final value in params[key] ?? const <String>[]) {
+        final trimmed = value.trim();
+        if (trimmed.isNotEmpty) return trimmed;
+      }
+      return null;
+    }
+
+    Set<String> many(List<String> keys) {
+      final out = <String>{};
+      for (final key in keys) {
+        for (final value in params[key] ?? const <String>[]) {
+          final trimmed = value.trim();
+          if (trimmed.isNotEmpty) out.add(trimmed);
+        }
+      }
+      return out;
+    }
+
+    final query = one('query');
+    genre = one('genre');
+    sort = one('sort');
+    date = one('date');
+    duration = one('duration');
+    broad = (params['broad'] ?? const <String>[]).any((value) => value.trim() == 'on');
+    tags = many(const ['tags[]', 'tags']);
+    brands = many(const ['brands[]', 'brands']);
+    return query;
+  }
+
   SearchFilter copy() => SearchFilter()
     ..genre = genre
     ..sort = sort
@@ -64,14 +103,18 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     final query = widget.initialQuery?.trim();
-    final raw = widget.initialRawQuery;
+    final raw = widget.initialRawQuery?.trim();
     if (query != null && query.isNotEmpty) _text.text = query;
-    if (raw != null && raw.isNotEmpty) _rawQuery = raw;
-    if (widget.initialTags.isNotEmpty) _filter.tags = widget.initialTags.toSet();
-    if (widget.initialRawQuery == null && Prefs.searchSort.value.isNotEmpty) {
+    final hadRaw = raw != null && raw.isNotEmpty;
+    if (hadRaw) {
+      final fromLink = _filter.applyRawQuery(raw);
+      if (_text.text.trim().isEmpty && fromLink != null) _text.text = fromLink;
+    }
+    if (widget.initialTags.isNotEmpty) _filter.tags.addAll(widget.initialTags);
+    if (!hadRaw && Prefs.searchSort.value.isNotEmpty) {
       _filter.sort = Prefs.searchSort.value;
     }
-    _searched = _rawQuery != null || _filter.tags.isNotEmpty || _text.text.trim().isNotEmpty;
+    _searched = hadRaw || !_filter.isEmpty || _text.text.trim().isNotEmpty;
     if (_searched) Metrics.note('search');
     _loadHistory();
   }
@@ -153,7 +196,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final count = _filter.count + (_rawQuery != null ? 1 : 0);
+    final count = _filter.count;
     return Scaffold(
       appBar: AppBar(
         leading: _selecting

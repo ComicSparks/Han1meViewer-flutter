@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `checksum`, `clear_pat_keys`, `ensure_page`, `expire_token`, `info`, `kv`, `md5_hex`, `parse_expire`, `pro_af`, `pro_pat`, `require_username`, `save_check`, `store_pat`, `sync_expire`, `username_now`
+// These functions are ignored because they are not marked as `pub`: `cached_campaign`, `campaign_for_action`, `campaign_window`, `checksum`, `clear_pat_keys`, `empty_referral_snapshot`, `ensure_page`, `expire_token`, `info`, `kv`, `load_referral_snapshot`, `md5_hex`, `parse_expire`, `pro_af`, `pro_pat`, `require_username`, `save_check`, `store_pat`, `sync_expire`, `username_now`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`
 
 bool isPro() => RustLib.instance.api.crateApiProIsPro();
@@ -24,6 +24,9 @@ Future<void> reloadPro() => RustLib.instance.api.crateApiProReloadPro();
 
 Future<void> inputCdKey({required String cdKey}) =>
     RustLib.instance.api.crateApiProInputCdKey(cdKey: cdKey);
+
+Future<void> clearReferralCache() =>
+    RustLib.instance.api.crateApiProClearReferralCache();
 
 Future<String> referralCall({required String payload}) =>
     RustLib.instance.api.crateApiProReferralCall(payload: payload);

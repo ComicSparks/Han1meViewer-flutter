@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'models.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `base`
+// These functions are ignored because they are not marked as `pub`: `base`, `expand_hls`, `load_video`
 
 Future<HomePage> homePage() => RustLib.instance.api.crateApiHanimeHomePage();
 
