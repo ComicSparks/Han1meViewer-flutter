@@ -53,6 +53,7 @@ class Prefs {
   static late final Pref<bool> clipboardDetect;
   static late final Pref<String> lastClipboardCode;
   static late final Pref<String> searchSort;
+  static late final Pref<String> homeContent; // home / watching / latest / banner_watching / banner_latest
   static late final Pref<String> historySort;
   static late final Pref<String> userVideosSort;
   static late final Pref<bool> subUpdates;
@@ -87,6 +88,7 @@ class Prefs {
     clipboardDetect = Pref('clipboard_detect', false);
     lastClipboardCode = Pref('last_clipboard_code', '');
     searchSort = Pref('search_sort', '');
+    homeContent = Pref('home_content', 'home');
     historySort = Pref('history_sort', 'latest');
     userVideosSort = Pref('user_videos_sort', '');
     subUpdates = Pref('sub_updates', false);

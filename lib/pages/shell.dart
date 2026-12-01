@@ -3,6 +3,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 
 import '../core/app_update.dart';
 import '../core/downloads.dart';
+import '../core/prefs.dart';
 import '../core/sub_updates.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'home/home_page.dart';
@@ -23,7 +24,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   final _subscriptionsKey = GlobalKey<SubscriptionsPageState>();
   late final List<Widget> _pages = [
-    const HomePage(),
+    homeTabFor(Prefs.homeContent.value),
     SubscriptionsPage(key: _subscriptionsKey),
     const MinePage(),
   ];
@@ -45,8 +46,6 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (_index != 1) return;
     if (state == AppLifecycleState.paused) {
       _subscriptionsKey.currentState?.markSeen();
-    } else if (state == AppLifecycleState.resumed) {
-      _subscriptionsKey.currentState?.refresh();
     }
   }
 
@@ -54,7 +53,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (i == _index) return;
     if (_index == 1) _subscriptionsKey.currentState?.markSeen();
     setState(() => _index = i);
-    if (i == 1) _subscriptionsKey.currentState?.refresh();
+    if (i == 1 && takeSubscriptionListDirty()) _subscriptionsKey.currentState?.refresh();
   }
 
   @override

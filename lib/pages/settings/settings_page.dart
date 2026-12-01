@@ -138,6 +138,24 @@ class _SettingsPageState extends State<SettingsPage> {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.home_outlined),
+              title: Text(l.homeContent),
+              subtitle: Text(_homeContentName(l, Prefs.homeContent.signal.value)),
+              onTap: () async {
+                final current = Prefs.homeContent.value;
+                final v = await _choose(l.homeContent, [
+                  ('home', l.homeContentHome),
+                  ('watching', l.homeContentWatching),
+                  ('latest', l.homeContentLatest),
+                  ('banner_watching', l.homeContentBannerWatching),
+                  ('banner_latest', l.homeContentBannerLatest),
+                ], current);
+                if (v == null || v == current || !context.mounted) return;
+                Prefs.homeContent.value = v;
+                toast(context, l.homeContentNextLaunch);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.subtitles_outlined),
               title: Text(l.videoLanguage),
               subtitle: Text(_net.videoLanguage == 'zht' ? l.traditionalChinese : l.simplifiedChinese),
@@ -393,6 +411,14 @@ class _SettingsPageState extends State<SettingsPage> {
         'en' => 'English',
         'ja' => '日本語',
         _ => l.followSystem,
+      };
+
+  String _homeContentName(AppLocalizations l, String k) => switch (k) {
+        'watching' => l.homeContentWatching,
+        'latest' => l.homeContentLatest,
+        'banner_watching' => l.homeContentBannerWatching,
+        'banner_latest' => l.homeContentBannerLatest,
+        _ => l.homeContentHome,
       };
 
   String _delayName(AppLocalizations l, int s) => switch (s) {

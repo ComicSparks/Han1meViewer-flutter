@@ -1241,6 +1241,48 @@ abstract class AppLocalizations {
   /// **'隐藏评论区'**
   String get hideComments;
 
+  /// No description provided for @homeContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页显示内容'**
+  String get homeContent;
+
+  /// No description provided for @homeContentHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页'**
+  String get homeContentHome;
+
+  /// No description provided for @homeContentWatching.
+  ///
+  /// In zh, this message translates to:
+  /// **'他们在看'**
+  String get homeContentWatching;
+
+  /// No description provided for @homeContentLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新上传'**
+  String get homeContentLatest;
+
+  /// No description provided for @homeContentBannerWatching.
+  ///
+  /// In zh, this message translates to:
+  /// **'BANNER + 他们在看'**
+  String get homeContentBannerWatching;
+
+  /// No description provided for @homeContentBannerLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'BANNER + 最新上传'**
+  String get homeContentBannerLatest;
+
+  /// No description provided for @homeContentNextLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次启动后生效'**
+  String get homeContentNextLaunch;
+
   /// No description provided for @clipboardDetect.
   ///
   /// In zh, this message translates to:

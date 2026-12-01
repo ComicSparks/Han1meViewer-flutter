@@ -102,7 +102,7 @@ class SubscriptionsPageState extends State<SubscriptionsPage> with RouteAware {
 
   @override
   void didPopNext() {
-    if (Session.loggedIn) refresh();
+    if (Session.loggedIn && takeSubscriptionListDirty()) refresh();
   }
 
   Future<PageResult> _loader(int page) async {

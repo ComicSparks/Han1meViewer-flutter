@@ -14,6 +14,7 @@ import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/search_options.dart';
 import '../../core/session.dart';
+import '../../core/sub_updates.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../player/player.dart';
 import '../../player/player_view.dart';
@@ -512,6 +513,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
         artistId: post.artistId,
         targetSubscribed: !(_subscribed ?? false),
       );
+      markSubscriptionListDirty();
       setState(() => _subscribed = now);
     } catch (e) {
       if (mounted) showError(context, e);

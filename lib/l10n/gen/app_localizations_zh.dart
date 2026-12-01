@@ -599,6 +599,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideComments => '隐藏评论区';
 
   @override
+  String get homeContent => '首页显示内容';
+
+  @override
+  String get homeContentHome => '首页';
+
+  @override
+  String get homeContentWatching => '他们在看';
+
+  @override
+  String get homeContentLatest => '最新上传';
+
+  @override
+  String get homeContentBannerWatching => 'BANNER + 他们在看';
+
+  @override
+  String get homeContentBannerLatest => 'BANNER + 最新上传';
+
+  @override
+  String get homeContentNextLaunch => '下次启动后生效';
+
+  @override
   String get clipboardDetect => '剪贴板链接识别';
 
   @override
@@ -1623,6 +1644,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get hideComments => '隱藏評論區';
+
+  @override
+  String get homeContent => '首頁顯示內容';
+
+  @override
+  String get homeContentHome => '首頁';
+
+  @override
+  String get homeContentWatching => '他們在看';
+
+  @override
+  String get homeContentLatest => '最新上傳';
+
+  @override
+  String get homeContentBannerWatching => 'BANNER + 他們在看';
+
+  @override
+  String get homeContentBannerLatest => 'BANNER + 最新上傳';
+
+  @override
+  String get homeContentNextLaunch => '下次啟動後生效';
 
   @override
   String get clipboardDetect => '剪貼簿連結識別';

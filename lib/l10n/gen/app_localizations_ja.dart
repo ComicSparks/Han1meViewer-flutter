@@ -599,6 +599,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hideComments => 'コメントを非表示';
 
   @override
+  String get homeContent => 'ホームの表示内容';
+
+  @override
+  String get homeContentHome => 'ホーム';
+
+  @override
+  String get homeContentWatching => 'みんなが見ている';
+
+  @override
+  String get homeContentLatest => '最新アップロード';
+
+  @override
+  String get homeContentBannerWatching => 'BANNER + みんなが見ている';
+
+  @override
+  String get homeContentBannerLatest => 'BANNER + 最新アップロード';
+
+  @override
+  String get homeContentNextLaunch => '次回起動時に反映されます';
+
+  @override
   String get clipboardDetect => 'クリップボードのリンク検出';
 
   @override

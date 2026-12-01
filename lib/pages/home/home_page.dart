@@ -182,3 +182,76 @@ class _Section extends StatelessWidget {
     );
   }
 }
+
+/// 启动时按「首页显示内容」决定第一个 Tab。设置改动要到下次启动才生效。
+Widget homeTabFor(String mode) => switch (mode) {
+      'watching' => const HomeFeedPage(sort: '他們在看'),
+      'latest' => const HomeFeedPage(sort: '最新上傳'),
+      'banner_watching' => const HomeFeedPage(sort: '他們在看', banner: true),
+      'banner_latest' => const HomeFeedPage(sort: '最新上傳', banner: true),
+      _ => const HomePage(),
+    };
+
+/// 用一条搜索结果代替首页分区。顶栏保留房子和搜索，不放筛选。
+class HomeFeedPage extends StatefulWidget {
+  final String sort;
+  final bool banner;
+  const HomeFeedPage({super.key, required this.sort, this.banner = false});
+
+  @override
+  State<HomeFeedPage> createState() => _HomeFeedPageState();
+}
+
+class _HomeFeedPageState extends State<HomeFeedPage> {
+  m.HomeBanner? _banner;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.banner) _loadBanner();
+  }
+
+  Future<void> _loadBanner() async {
+    try {
+      final page = await hanime.homePage();
+      if (mounted) setState(() => _banner = page.banner);
+    } catch (_) {}
+  }
+
+  Future<m.PageResult> _loader(int page) => hanime.search(
+        params: m.SearchParams(
+          page: page,
+          sort: widget.sort,
+          broad: false,
+          tags: const [],
+          brands: const [],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final banner = _banner;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.appName),
+        actions: [
+          IconButton(
+            tooltip: l.home,
+            icon: const Icon(Icons.home_outlined),
+            onPressed: () => push(context, const HomePage()),
+          ),
+          IconButton(
+            tooltip: l.search,
+            icon: const Icon(Icons.search),
+            onPressed: () => push(context, const SearchPage()),
+          ),
+        ],
+      ),
+      body: PagedVideoGrid(
+        loader: _loader,
+        header: banner == null ? null : _Banner(banner),
+      ),
+    );
+  }
+}

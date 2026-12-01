@@ -609,6 +609,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideComments => 'Hide comments';
 
   @override
+  String get homeContent => 'Home content';
+
+  @override
+  String get homeContentHome => 'Home';
+
+  @override
+  String get homeContentWatching => 'Watching now';
+
+  @override
+  String get homeContentLatest => 'Latest uploads';
+
+  @override
+  String get homeContentBannerWatching => 'BANNER + Watching now';
+
+  @override
+  String get homeContentBannerLatest => 'BANNER + Latest uploads';
+
+  @override
+  String get homeContentNextLaunch => 'Takes effect on next launch';
+
+  @override
   String get clipboardDetect => 'Detect links in clipboard';
 
   @override
