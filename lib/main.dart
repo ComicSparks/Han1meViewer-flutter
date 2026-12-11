@@ -24,7 +24,7 @@ Future<void> main(List<String> args) async {
   if (Platform.isLinux && runWebViewTitleBarWidget(args)) return;
 
   await RustLib.init();
-  if (!(Platform.isAndroid || Platform.isIOS)) MediaKit.ensureInitialized();
+  MediaKit.ensureInitialized();
 
   final root = await getApplicationSupportDirectory();
   await CrashLog.open();

@@ -131,17 +131,20 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
         _subscribed = v.artist?.post?.subscribed;
         if (v.commentCount != null) _commentTotal = v.commentCount;
       });
-      local.historyUpsert(
-        item: WatchHistory(
-          videoCode: v.videoCode,
-          title: v.title,
-          coverUrl: v.coverUrl,
-          releaseDate: v.uploadTime,
-          watchDate: DateTime.now().millisecondsSinceEpoch,
-          progress: _resumeAt?.inMilliseconds ?? 0,
-          duration: 0,
-        ),
-      );
+      try {
+        await local.historyUpsert(
+          item: WatchHistory(
+            videoCode: v.videoCode,
+            title: v.title,
+            coverUrl: v.coverUrl,
+            releaseDate: v.uploadTime,
+            watchDate: DateTime.now().millisecondsSinceEpoch,
+            progress: _resumeAt?.inMilliseconds ?? 0,
+            duration: 0,
+          ),
+        );
+      } catch (_) {}
+      if (!mounted) return;
       if (!_opened && !_suspendAutoplay && v.links.isNotEmpty) {
         final pref = Prefs.defaultQuality.value;
         final link = v.links.where((e) => e.quality == pref).firstOrNull ?? v.links.first;
@@ -208,8 +211,10 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
 
   void _saveProgress() {
     final v = _player.value.value;
-    if (v.duration == Duration.zero) return;
-    if (!v.initialized && v.position == Duration.zero) return;
+    // 已经有播放位置时，即使 HLS 还没报出时长也要落库。
+    if (v.position == Duration.zero) {
+      if (v.duration == Duration.zero || !v.initialized) return;
+    }
     local
         .historyUpdateProgress(
           videoCode: widget.videoCode,

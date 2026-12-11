@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
-import 'hls_proxy.dart';
+import '../src/rust/api/app.dart' as rapi;
 import 'playlist_duration.dart';
 
 @immutable
@@ -68,13 +66,11 @@ class PlayerValue {
       );
 }
 
-/// 播放内核抽象：移动端 better_player_plus（ExoPlayer / AVPlayer），桌面 media_kit（libmpv）
+/// 全平台 libmpv（media_kit）。画面和控制条仍由 [PlayerView] 画。
 abstract class HPlayer {
   final ValueNotifier<PlayerValue> value = ValueNotifier(const PlayerValue());
 
-  static bool get useBetterPlayer => Platform.isAndroid || Platform.isIOS;
-
-  factory HPlayer.create() => useBetterPlayer ? _BetterHPlayer() : _MediaKitHPlayer();
+  factory HPlayer.create() => _MediaKitHPlayer();
 
   HPlayer._();
 
@@ -115,18 +111,6 @@ abstract class HPlayer {
     return _playlistDuration ?? Duration.zero;
   }
 
-  void _listenForDuration(bool Function() alive, void Function() tick) {
-    _durationPoll?.cancel();
-    var n = 0;
-    _durationPoll = Timer.periodic(const Duration(milliseconds: 400), (t) {
-      if (!alive() || ++n > 40 || _reported > Duration.zero) {
-        t.cancel();
-        return;
-      }
-      tick();
-    });
-  }
-
   void _loadPlaylistDuration(String source, Map<String, String>? headers, bool isFile, void Function() onReady) {
     if (isFile || !shouldProbePlaylist(source)) return;
     final ticket = _playlistTicket;
@@ -150,242 +134,6 @@ abstract class HPlayer {
   Future<void> dispose();
 
   Future<void> togglePlay() => value.value.playing ? pause() : play();
-}
-
-class _BetterHPlayer extends HPlayer {
-  _BetterHPlayer() : super._();
-
-  BetterPlayerController? _c;
-  final _version = ValueNotifier(0);
-  double? _appliedAspect;
-  bool _disposed = false;
-  bool _finished = false;
-  bool _sessionClosed = false;
-  bool _lastIsFile = false;
-  String? _lastSource;
-  Map<String, String>? _lastHeaders;
-
-  @override
-  bool get hasSource => _lastSource != null;
-
-  @override
-  Future<void> open(String source, {Map<String, String>? headers, bool isFile = false, Duration? start, bool forcePlay = false}) async {
-    final gen = _claimOpen();
-    _resetClock();
-    _lastSource = source;
-    _lastHeaders = headers;
-    _lastIsFile = isFile;
-    _finished = false;
-    _sessionClosed = false;
-    await _release();
-    if (!_sameOpen(gen) || _disposed) return;
-    value.value = PlayerValue(buffering: true, position: start ?? Duration.zero);
-
-    var playUrl = source;
-    var playHeaders = headers;
-    var hls = !isFile && source.toLowerCase().contains('.m3u8');
-    if (!isFile && Platform.isIOS) {
-      final prepared = await prepareIosPlayback(source, headers);
-      if (!_sameOpen(gen) || _disposed) return;
-      playUrl = prepared.url;
-      hls = prepared.hls;
-      playHeaders = prepared.headers;
-      if (prepared.duration != null && prepared.duration! > Duration.zero) {
-        _playlistDuration = prepared.duration;
-      }
-    }
-    if (_playlistDuration == null) _loadPlaylistDuration(source, headers, isFile, _sync);
-
-    final c = BetterPlayerController(
-      BetterPlayerConfiguration(
-        autoPlay: false,
-        // iOS 在时长还是 0 时 seek 会被钳回开头，等时长出来再跳。
-        startAt: Platform.isIOS ? null : start,
-        fit: BoxFit.contain,
-        expandToFill: true,
-        autoDispose: false,
-        handleLifecycle: true,
-        allowedScreenSleep: false,
-        controlsConfiguration: const BetterPlayerControlsConfiguration(showControls: false, enableFullscreen: false),
-        errorBuilder: (context, msg) => const SizedBox.shrink(),
-      ),
-    );
-    c.addEventsListener(_onEvent);
-    _c = c;
-    _version.value++;
-    final ds = isFile
-        ? BetterPlayerDataSource.file(source)
-        : BetterPlayerDataSource.network(
-            playUrl,
-            headers: playHeaders,
-            videoFormat: hls ? BetterPlayerVideoFormat.hls : null,
-            overriddenDuration: Platform.isIOS && _playlistDuration != null && _playlistDuration! > Duration.zero
-                ? _playlistDuration
-                : null,
-          );
-    try {
-      await c.setupDataSource(ds);
-    } catch (e) {
-      if (!_sameOpen(gen) || _disposed) return;
-      value.value = value.value.copyWith(error: e.toString(), buffering: false);
-      return;
-    }
-    if (_disposed || _c != c) return;
-    c.videoPlayerController?.addListener(_sync);
-    _sync();
-    _listenForDuration(() => !_disposed && _c == c, _sync);
-    if (Platform.isIOS && start != null && start > Duration.zero) {
-      await _waitForDuration(gen);
-      if (_sameOpen(gen) && !_disposed && !_sessionClosed && value.value.duration > Duration.zero) {
-        await c.seekTo(start);
-      }
-    }
-    if (!_sameOpen(gen) || _sessionClosed) return;
-    final wantPlay = forcePlay || (shouldPlay?.call() ?? false);
-    if (!wantPlay) return;
-    await c.play();
-    if (!_sameOpen(gen) || _disposed || (!forcePlay && shouldPlay?.call() == false)) {
-      await c.pause();
-    }
-  }
-
-  void _onEvent(BetterPlayerEvent e) {
-    switch (e.betterPlayerEventType) {
-      case BetterPlayerEventType.finished:
-        _finished = true;
-        value.value = value.value.copyWith(completed: true, playing: false, buffering: false);
-        _c?.pause();
-      case BetterPlayerEventType.exception:
-        value.value = value.value.copyWith(error: e.parameters?['exception']?.toString() ?? 'error', buffering: false);
-      default:
-        break;
-    }
-  }
-
-  void _sync() {
-    final vpc = _c?.videoPlayerController;
-    if (vpc == null || _disposed || _sessionClosed) return;
-    final v = vpc.value;
-    final buffered = v.buffered.isEmpty ? Duration.zero : v.buffered.last.end;
-    value.value = value.value.copyWith(
-      position: v.position,
-      duration: _durationOf(v.duration ?? Duration.zero),
-      buffered: buffered,
-      playing: _finished ? false : v.isPlaying,
-      buffering: _finished ? false : v.isBuffering,
-      initialized: v.initialized,
-      speed: v.speed,
-      aspectRatio: v.size == null ? null : v.aspectRatio,
-      completed: _finished ? true : (v.isPlaying ? false : null),
-      error: v.errorDescription,
-    );
-    final ratio = v.size == null ? null : v.aspectRatio;
-    if (ratio != null && ratio > 0 && ratio.isFinite) _applyVideoAspect(ratio);
-  }
-
-  /// BetterPlayer 未指定宽高比时固定用 16:9。竖屏全屏就会只有未全屏那么高。
-  void _applyVideoAspect(double ratio) {
-    final c = _c;
-    final prev = _appliedAspect;
-    if (c == null || (prev != null && (prev - ratio).abs() < 0.01)) return;
-    _appliedAspect = ratio;
-    c.setOverriddenAspectRatio(ratio);
-    c.setOverriddenFit(BoxFit.contain);
-  }
-
-  Future<void> _waitForDuration(int gen) async {
-    for (var i = 0; i < 40; i++) {
-      if (!_sameOpen(gen) || _disposed || _sessionClosed) return;
-      if (value.value.duration > Duration.zero) return;
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    }
-  }
-
-  @override
-  Future<void> play() async {
-    if (_sessionClosed || _c == null) {
-      if (_lastSource != null) {
-        final start = value.value.completed ? Duration.zero : value.value.position;
-        await open(_lastSource!, headers: _lastHeaders, isFile: _lastIsFile, start: start, forcePlay: true);
-      } else {
-        await resumeHook?.call();
-      }
-      return;
-    }
-    _finished = false;
-    if (value.value.completed) await seek(Duration.zero);
-    await _c?.play();
-  }
-
-  @override
-  Future<void> closeSession() async {
-    cancelPendingOpen();
-    if (_sessionClosed && _c == null) return;
-    final snap = value.value;
-    _sessionClosed = true;
-    await _release();
-    if (_disposed) return;
-    value.value = PlayerValue(
-      position: snap.position,
-      duration: snap.duration,
-      aspectRatio: snap.aspectRatio,
-      suspended: true,
-      initialized: true,
-    );
-  }
-
-  @override
-  Future<void> pause() async => _c?.pause();
-
-  @override
-  Future<void> seek(Duration to) async {
-    if (_sessionClosed || _c == null) {
-      value.value = value.value.copyWith(completed: false, position: to, suspended: true, initialized: true);
-      return;
-    }
-    value.value = value.value.copyWith(completed: false, position: to);
-    await _c?.seekTo(to);
-  }
-
-  @override
-  Future<void> setSpeed(double speed) async => _c?.setSpeed(speed);
-
-  @override
-  Widget surface() => ValueListenableBuilder<int>(
-        valueListenable: _version,
-        builder: (context, _, _) {
-          final c = _c;
-          if (c == null) return const ColoredBox(color: Colors.black);
-          // iOS 的 Platform View 会吃掉单击。画面不参与命中后，外层单击才能显隐控制条。
-          final player = BetterPlayer(key: ValueKey(c), controller: c);
-          return ColoredBox(
-            color: Colors.black,
-            child: Center(child: Platform.isIOS ? IgnorePointer(child: player) : player),
-          );
-        },
-      );
-
-  Future<void> _release() async {
-    final c = _c;
-    _c = null;
-    _appliedAspect = null;
-    if (c == null) return;
-    _durationPoll?.cancel();
-    c.videoPlayerController?.removeListener(_sync);
-    c.removeEventsListener(_onEvent);
-    _version.value++;
-    await WidgetsBinding.instance.endOfFrame;
-    try {
-      c.dispose(forceDispose: true);
-    } catch (_) {}
-  }
-
-  @override
-  Future<void> dispose() async {
-    cancelPendingOpen();
-    _disposed = true;
-    await _release();
-  }
 }
 
 class _MediaKitHPlayer extends HPlayer {
@@ -415,17 +163,51 @@ class _MediaKitHPlayer extends HPlayer {
     ]);
   }
 
+  /// media_kit 默认前向缓冲是 32MB。这里对齐到约 40MB，只在内存里。
+  static const int _bufferBytes = 40 * 1024 * 1024;
+
+  /// media_kit 默认白名单没有 HLS。补上 `hls` / `applehttp`，其余保持默认。
+  static const List<String> _protocols = [
+    'udp',
+    'rtp',
+    'tcp',
+    'tls',
+    'data',
+    'file',
+    'http',
+    'https',
+    'crypto',
+    'hls',
+    'applehttp',
+  ];
+
   final Player _p = Player(
-    configuration: const PlayerConfiguration(title: 'HaVF'),
+    configuration: const PlayerConfiguration(
+      title: 'HaVF',
+      bufferSize: _bufferBytes,
+      protocolWhitelist: _protocols,
+    ),
   );
   late final VideoController _vc = VideoController(_p);
   final List<StreamSubscription<dynamic>> _subs = [];
+  late final Future<void> _tuned = _tune();
   bool _disposed = false;
   bool _finished = false;
   bool _sessionClosed = false;
   bool _lastIsFile = false;
   String? _lastSource;
   Map<String, String>? _lastHeaders;
+
+  /// media_kit 把 `network-timeout` 写成 5 秒，慢 CDN 会自己拆连接。
+  /// 只改这一项。不要改 `ao`（Android 默认 opensles；改成 audiotrack 后叠两个
+  /// 播放器再返回会崩），也不要改 `demuxer-lavf-o`（整体替换会丢掉协议白名单）。
+  Future<void> _tune() async {
+    final platform = _p.platform;
+    if (platform is! NativePlayer) return;
+    try {
+      await platform.setProperty('network-timeout', '30');
+    } catch (_) {}
+  }
 
   @override
   bool get hasSource => _lastSource != null;
@@ -437,6 +219,16 @@ class _MediaKitHPlayer extends HPlayer {
   void _aspect() {
     final w = _p.state.width, h = _p.state.height;
     if (w != null && h != null && w > 0 && h > 0) _set(value.value.copyWith(aspectRatio: w / h));
+  }
+
+  Map<String, String>? _headersFor(String source, Map<String, String>? headers, bool isFile) {
+    if (isFile) return headers;
+    final out = <String, String>{...?headers};
+    try {
+      final cookie = rapi.cookieHeader(url: source);
+      if (cookie.isNotEmpty) out['Cookie'] = cookie;
+    } catch (_) {}
+    return out.isEmpty ? null : out;
   }
 
   @override
@@ -455,7 +247,12 @@ class _MediaKitHPlayer extends HPlayer {
     if (!_sameOpen(gen) || _disposed) return;
     _sessionClosed = false;
     value.value = PlayerValue(buffering: true, position: start ?? Duration.zero);
-    await _p.open(Media(source, httpHeaders: headers, start: start), play: false);
+    await _tuned;
+    if (!_sameOpen(gen) || _disposed) return;
+    await _p.open(
+      Media(source, httpHeaders: _headersFor(source, headers, isFile), start: start),
+      play: false,
+    );
     if (_disposed || _sessionClosed) return;
     final fallback = _durationOf(Duration.zero);
     if (fallback > Duration.zero) _set(value.value.copyWith(duration: fallback, initialized: true));

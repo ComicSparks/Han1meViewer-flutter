@@ -7,7 +7,7 @@ Cross-platform client built with Flutter. Visual assets, bundled resources, and 
 - **UI (Dart)** — Flutter interface with `signals_flutter` for reactive state. Adaptive navigation for phone and desktop widths.
 - **Core (Rust)** — Business logic lives in the `rust/` crate and is exposed to Dart through `flutter_rust_bridge`: HTTP with `wreq` (Chrome/Android-style emulation), HTML scraping, cookies, mirrors/DoH/proxy settings, SQLite persistence, LRU cache, and resumable downloads.
 - **Cloudflare & sign-in** — `flutter_inappwebview` on iOS, Android, macOS, and Windows; `desktop_webview_window` on Linux. Challenge and login flows sync cookies and user agent back into the Rust client.
-- **Playback** — `better_player_plus` on iOS and Android; `media_kit` (libmpv) on macOS, Windows, and Linux.
+- **Playback** — `media_kit` (libmpv) on Android, iOS, macOS, Windows, and Linux.
 - **Local storage** — Application-support directories for cache, database, downloads, and WebView data; platform hooks mark sensitive folders as non-backup where applicable (e.g. iOS).
 - **Platform priority** — iOS, then Android, macOS, Windows, and Linux.
 - **macOS distribution** — App Sandbox is **disabled** in this project (not suitable for Mac App Store as-is). Data lives under the user’s Application Support folder instead of a sandbox container.
