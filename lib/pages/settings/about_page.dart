@@ -10,6 +10,7 @@ import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/pro.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/me_style.dart';
 import '../pro/pro_page.dart';
 
 class AboutPage extends StatefulWidget {
@@ -33,90 +34,94 @@ class _AboutPageState extends State<AboutPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final pro = Colors.orange.shade700;
     return Scaffold(
       appBar: AppBar(title: Text(l.about)),
       body: SignalBuilder(
         builder: (context) => ListView(
+          padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
           children: [
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(l.appName),
-              subtitle: Text(_version),
-            ),
-            ListTile(
-              leading: const Icon(Icons.bug_report_outlined),
-              title: Text(l.exportLog),
-              subtitle: Text(l.exportLogHint),
-              onTap: () async {
-                final file = CrashLog.file;
-                if (file == null) {
-                  toast(context, l.exportLogEmpty);
-                  return;
-                }
-                await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], title: l.exportLog));
-              },
-            ),
-            ListTile(
-              leading: AppUpdate.showDot ? const Badge(child: Icon(Icons.system_update_alt)) : const Icon(Icons.system_update_alt),
-              title: Text(l.checkUpdate),
-              onTap: () async {
-                toast(context, l.checkingUpdate);
-                await AppUpdate.refresh();
-                if (!context.mounted) return;
-                if (AppUpdate.latest.value == null) {
-                  toast(context, l.alreadyLatest);
-                  return;
-                }
-                await AppUpdate.present(context, manual: true);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.notifications_outlined, color: Pro.isPro ? null : Theme.of(context).disabledColor),
-              title: Text(l.updateRemind, style: TextStyle(color: Pro.isPro ? null : Theme.of(context).disabledColor)),
-              subtitle: Text(l.updateRemindHint),
-              trailing: Switch(
-                value: Pro.isPro ? Prefs.updateRemind.signal.value : true,
-                onChanged: Pro.isPro ? (v) => Prefs.updateRemind.value = v : null,
-              ),
-              onTap: () {
-                if (!Pro.isPro) {
-                  toast(context, l.needPro);
-                  push(context, const ProPage());
-                  return;
-                }
-                Prefs.updateRemind.value = !Prefs.updateRemind.value;
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.campaign_outlined, color: Pro.isPro ? null : Theme.of(context).disabledColor),
-              title: Text(
-                _hideAnnouncementTitle(context),
-                style: TextStyle(color: Pro.isPro ? null : Theme.of(context).disabledColor),
-              ),
-              trailing: Switch(
-                value: Pro.isPro && Prefs.hideAnnouncement.signal.value,
-                onChanged: Pro.isPro ? (v) => Prefs.hideAnnouncement.value = v : null,
-              ),
-              onTap: () {
-                if (!Pro.isPro) {
-                  toast(context, l.needPro);
-                  push(context, const ProPage());
-                  return;
-                }
-                Prefs.hideAnnouncement.value = !Prefs.hideAnnouncement.value;
-              },
-            ),
-            if (AppUpdate.latest.value != null)
-              ListTile(
-                leading: const Icon(Icons.new_releases_outlined),
-                title: Text(l.newVersionFound(AppUpdate.latest.value!)),
-                subtitle: Text(
-                  AppUpdate.changeLog.value.isEmpty ? l.downloadUpdate : AppUpdate.changeLog.value,
-                  maxLines: 8,
-                  overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 8),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.info_outline,
+                  color: muted,
+                  label: l.appName,
+                  value: _version.isEmpty ? null : _version,
+                  chevron: false,
                 ),
-                onTap: AppUpdate.openDownload,
-              ),
+                MeRow(
+                  icon: Icons.bug_report_outlined,
+                  color: accent,
+                  label: l.exportLog,
+                  subtitle: l.exportLogHint,
+                  onTap: () async {
+                    final file = CrashLog.file;
+                    if (file == null) {
+                      toast(context, l.exportLogEmpty);
+                      return;
+                    }
+                    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], title: l.exportLog));
+                  },
+                ),
+                MeRow(
+                  icon: Icons.system_update_alt,
+                  color: accent,
+                  label: l.checkUpdate,
+                  badge: AppUpdate.showDot ? const Badge(child: SizedBox(width: 8, height: 8)) : null,
+                  onTap: () async {
+                    toast(context, l.checkingUpdate);
+                    await AppUpdate.refresh();
+                    if (!context.mounted) return;
+                    if (AppUpdate.latest.value == null) {
+                      toast(context, l.alreadyLatest);
+                      return;
+                    }
+                    await AppUpdate.present(context, manual: true);
+                  },
+                ),
+                MeSwitchRow(
+                  icon: Icons.notifications_outlined,
+                  color: Pro.isPro ? accent : pro,
+                  label: l.updateRemind,
+                  subtitle: l.updateRemindHint,
+                  value: Pro.isPro ? Prefs.updateRemind.signal.value : true,
+                  onChanged: (_) {
+                    if (!Pro.isPro) {
+                      toast(context, l.needPro);
+                      push(context, const ProPage());
+                      return;
+                    }
+                    Prefs.updateRemind.value = !Prefs.updateRemind.value;
+                  },
+                ),
+                MeSwitchRow(
+                  icon: Icons.campaign_outlined,
+                  color: Pro.isPro ? accent : pro,
+                  label: _hideAnnouncementTitle(context),
+                  value: Pro.isPro && Prefs.hideAnnouncement.signal.value,
+                  onChanged: (_) {
+                    if (!Pro.isPro) {
+                      toast(context, l.needPro);
+                      push(context, const ProPage());
+                      return;
+                    }
+                    Prefs.hideAnnouncement.value = !Prefs.hideAnnouncement.value;
+                  },
+                ),
+                if (AppUpdate.latest.value != null)
+                  MeRow(
+                    icon: Icons.new_releases_outlined,
+                    color: accent,
+                    label: l.newVersionFound(AppUpdate.latest.value!),
+                    subtitle: AppUpdate.changeLog.value.isEmpty ? l.downloadUpdate : AppUpdate.changeLog.value,
+                    onTap: AppUpdate.openDownload,
+                  ),
+              ],
+            ),
           ],
         ),
       ),

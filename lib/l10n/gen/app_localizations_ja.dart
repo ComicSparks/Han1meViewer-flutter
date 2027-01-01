@@ -24,6 +24,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mine => 'マイページ';
 
   @override
+  String get system => 'システム';
+
+  @override
   String get settings => '設定';
 
   @override
@@ -599,6 +602,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hideComments => 'コメントを非表示';
 
   @override
+  String get hideMeHubNav => 'システムページの重複ナビを非表示';
+
+  @override
   String get homeContent => 'ホームの表示内容';
 
   @override
@@ -640,6 +646,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get defaultQuality => 'デフォルト画質';
 
   @override
+  String get playbackBuffer => '再生バッファ';
+
+  @override
+  String get playbackBufferHint => 'メモリ先読みのサイズ。次に動画を開くか画質を切り替えると反映されます';
+
+  @override
   String get longPressSpeed => '長押し倍速';
 
   @override
@@ -650,6 +662,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get resumePlayback => '前回の位置から再生';
+
+  @override
+  String get preferLocalVideo => 'ローカル動画を優先';
+
+  @override
+  String get preferLocalVideoHint => 'オンライン閲覧時、ダウンロード済みならローカルファイルを再生します';
 
   @override
   String get fullscreenLandscape => '全画面で横向きにする';

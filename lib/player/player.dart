@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../core/prefs.dart';
 import '../src/rust/api/app.dart' as rapi;
 import 'playlist_duration.dart';
 
@@ -163,8 +164,9 @@ class _MediaKitHPlayer extends HPlayer {
     ]);
   }
 
-  /// media_kit 默认前向缓冲是 32MB。这里对齐到约 40MB，只在内存里。
-  static const int _bufferBytes = 40 * 1024 * 1024;
+  /// 创建时的缓冲。media_kit 会把前向和后向都设成这个值，所以保持 32MB，
+  /// 前向再按设置单独加大。
+  static const int _backBufferBytes = 32 * 1024 * 1024;
 
   /// media_kit 默认白名单没有 HLS。补上 `hls` / `applehttp`，其余保持默认。
   static const List<String> _protocols = [
@@ -184,7 +186,7 @@ class _MediaKitHPlayer extends HPlayer {
   final Player _p = Player(
     configuration: const PlayerConfiguration(
       title: 'HaVF',
-      bufferSize: _bufferBytes,
+      bufferSize: _backBufferBytes,
       protocolWhitelist: _protocols,
     ),
   );
@@ -206,6 +208,17 @@ class _MediaKitHPlayer extends HPlayer {
     if (platform is! NativePlayer) return;
     try {
       await platform.setProperty('network-timeout', '30');
+    } catch (_) {}
+  }
+
+  /// 前向缓冲按设置来。后向仍是创建时的 32MB，避免 512MB 选项占两份内存。
+  Future<void> _applyBuffer() async {
+    final platform = _p.platform;
+    if (platform is! NativePlayer) return;
+    final mb = Prefs.bufferMb.value;
+    final chosen = Prefs.bufferChoices.contains(mb) ? mb : 128;
+    try {
+      await platform.setProperty('demuxer-max-bytes', '${chosen * 1024 * 1024}');
     } catch (_) {}
   }
 
@@ -248,6 +261,8 @@ class _MediaKitHPlayer extends HPlayer {
     _sessionClosed = false;
     value.value = PlayerValue(buffering: true, position: start ?? Duration.zero);
     await _tuned;
+    if (!_sameOpen(gen) || _disposed) return;
+    await _applyBuffer();
     if (!_sameOpen(gen) || _disposed) return;
     await _p.open(
       Media(source, httpHeaders: _headersFor(source, headers, isFile), start: start),

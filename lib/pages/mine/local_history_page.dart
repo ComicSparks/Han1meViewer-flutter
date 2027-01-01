@@ -6,6 +6,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../src/rust/api/local.dart' as local;
 import '../../src/rust/api/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/floating_tab_bar.dart';
 import '../../widgets/multi_select.dart';
 import '../../widgets/net_image.dart';
 
@@ -129,6 +130,7 @@ class _LocalHistoryPageState extends State<LocalHistoryPage> {
                 Expanded(
                   child: ListView.builder(
                     controller: _scroll,
+                    padding: EdgeInsets.only(bottom: FloatingTabScope.of(context)),
                     itemCount: _items.length,
                     itemBuilder: (context, i) {
                       final h = _items[i];

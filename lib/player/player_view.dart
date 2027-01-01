@@ -421,53 +421,66 @@ class PlayerViewState extends State<PlayerView> {
               left: widget.fullscreen,
               right: widget.fullscreen,
               top: widget.fullscreen,
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.onBack != null)
-                    includeBack
-                        ? IconButton(color: iconColor, icon: const BackButtonIcon(), onPressed: widget.onBack)
-                        : const SizedBox(width: 48),
-                  Expanded(
-                    child: Text(
-                      widget.fullscreen ? widget.title : '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
-                  if (widget.keyframes != null)
-                    GestureDetector(
-                      onLongPress: widget.onAddKeyframe,
-                      child: IconButton(
-                        color: iconColor,
-                        tooltip: l.hKeyframes,
-                        icon: const Icon(Icons.bookmarks_outlined),
-                        onPressed: widget.onKeyframes,
+                  Row(
+                    children: [
+                      if (widget.onBack != null)
+                        includeBack
+                            ? IconButton(color: iconColor, icon: const BackButtonIcon(), onPressed: widget.onBack)
+                            : const SizedBox(width: 48),
+                      Expanded(
+                        child: Text(
+                          widget.fullscreen ? widget.title : '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white),
+                        ),
                       ),
-                    ),
-                  PopupMenuButton<double>(
-                    tooltip: l.speed,
-                    initialValue: v.speed,
-                    onSelected: _p.setSpeed,
-                    itemBuilder: (_) => [
-                      for (final s in speedOptions) PopupMenuItem(value: s, child: Text('${s}x')),
+                      if (widget.keyframes != null)
+                        GestureDetector(
+                          onLongPress: widget.onAddKeyframe,
+                          child: IconButton(
+                            color: iconColor,
+                            tooltip: l.hKeyframes,
+                            icon: const Icon(Icons.bookmarks_outlined),
+                            onPressed: widget.onKeyframes,
+                          ),
+                        ),
+                      PopupMenuButton<double>(
+                        tooltip: l.speed,
+                        initialValue: v.speed,
+                        onSelected: _p.setSpeed,
+                        itemBuilder: (_) => [
+                          for (final s in speedOptions) PopupMenuItem(value: s, child: Text('${s}x')),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                          child: Text('${v.speed}x', style: const TextStyle(color: Colors.white)),
+                        ),
+                      ),
+                      if (widget.qualities.length > 1)
+                        PopupMenuButton<String>(
+                          tooltip: l.quality,
+                          initialValue: widget.quality,
+                          onSelected: widget.onQuality,
+                          itemBuilder: (_) => [
+                            for (final q in widget.qualities) PopupMenuItem(value: q, child: Text(q)),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                            child: Text(widget.quality ?? '', style: const TextStyle(color: Colors.white)),
+                          ),
+                        ),
                     ],
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                      child: Text('${v.speed}x', style: const TextStyle(color: Colors.white)),
-                    ),
                   ),
-                  if (widget.qualities.length > 1)
-                    PopupMenuButton<String>(
-                      tooltip: l.quality,
-                      initialValue: widget.quality,
-                      onSelected: widget.onQuality,
-                      itemBuilder: (_) => [
-                        for (final q in widget.qualities) PopupMenuItem(value: q, child: Text(q)),
-                      ],
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                        child: Text(widget.quality ?? '', style: const TextStyle(color: Colors.white)),
+                  if (_started && !v.playing && !v.completed && !v.buffering)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12, bottom: 4),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(l.paused, style: const TextStyle(color: Colors.white, fontSize: 12)),
                       ),
                     ),
                 ],

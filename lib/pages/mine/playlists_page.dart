@@ -7,6 +7,7 @@ import '../../src/rust/api/hanime.dart' as hanime;
 import '../../src/rust/api/models.dart';
 import '../../src/rust/api/user.dart' as user;
 import '../../widgets/common.dart';
+import '../../widgets/floating_tab_bar.dart';
 import '../../widgets/multi_select.dart';
 import '../../widgets/net_image.dart';
 
@@ -50,6 +51,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView.builder(
+                    padding: EdgeInsets.only(bottom: FloatingTabScope.of(context)),
                     itemCount: d.playlists.length,
                     itemBuilder: (context, i) {
                       final p = d.playlists[i];

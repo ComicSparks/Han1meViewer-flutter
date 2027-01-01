@@ -8,6 +8,7 @@ import '../pages/login_page.dart';
 import '../pages/pro/pro_page.dart';
 import '../pages/settings/network_settings_page.dart';
 import '../src/rust/api/models.dart';
+import 'floating_tab_bar.dart';
 import 'net_image.dart';
 
 class ErrorView extends StatelessWidget {
@@ -357,7 +358,11 @@ class PagedVideoGridState extends State<PagedVideoGrid> {
                       )
                     : (_error != null && _items.isNotEmpty)
                         ? ErrorView(error: _error!, onRetry: _loadMore, compact: true)
-                        : SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
+                        : SizedBox(
+                            height: 24 +
+                                MediaQuery.paddingOf(context).bottom +
+                                FloatingTabScope.of(context),
+                          ),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../src/rust/api/hanime.dart' as hanime;
 import '../../src/rust/api/models.dart' as m;
 import '../../widgets/common.dart';
+import '../../widgets/floating_tab_bar.dart';
 import '../../widgets/net_image.dart';
 import '../search/search_page.dart';
 
@@ -70,7 +71,9 @@ class _HomePageState extends State<HomePage> with AutomaticKeepAliveClientMixin 
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: EdgeInsets.only(
+                  bottom: 24 + FloatingTabScope.of(context),
+                ),
                 children: [
                   if (data.banner != null) _Banner(data.banner!),
                   for (final s in data.sections)

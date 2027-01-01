@@ -8,6 +8,7 @@ import '../core/pro.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../pages/pro/pro_page.dart';
 import '../src/rust/api/models.dart';
+import 'floating_tab_bar.dart';
 
 /// 未发电时按钮保持可见并置灰，点一下说明并进入发电页。
 Future<void> downloadHanimeSelection(BuildContext context, List<HanimeInfo> items) async {
@@ -31,7 +32,7 @@ class MultiActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    final bottom = MediaQuery.paddingOf(context).bottom + FloatingTabScope.of(context);
     return SignalBuilder(
       builder: (context) {
         final pro = Pro.powered.value;

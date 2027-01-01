@@ -8,6 +8,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../src/rust/api/local.dart' as local;
 import '../../src/rust/api/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/text_tabs.dart';
 
 class KeyframesPage extends StatefulWidget {
   const KeyframesPage({super.key});
@@ -75,7 +76,22 @@ class _KeyframesPageState extends State<KeyframesPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.hKeyframes),
-          bottom: TabBar(tabs: [Tab(text: l.localKeyframes), Tab(text: l.sharedKeyframes), Tab(text: l.settings)]),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(44),
+            child: Builder(
+              builder: (context) {
+                final controller = DefaultTabController.of(context);
+                return AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, _) => TextTabs(
+                    labels: [l.localKeyframes, l.sharedKeyframes, l.settings],
+                    index: controller.index,
+                    onChanged: controller.animateTo,
+                  ),
+                );
+              },
+            ),
+          ),
         ),
         body: TabBarView(
           children: [

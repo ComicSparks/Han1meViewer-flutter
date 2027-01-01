@@ -15,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../src/rust/api/download.dart' as dl;
 import '../../src/rust/api/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/floating_tab_bar.dart';
 import '../../widgets/net_image.dart';
 import '../pro/pro_page.dart';
 
@@ -153,7 +154,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     childCount: done.length,
                   ),
                 ),
-              SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
+              SliverPadding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom + FloatingTabScope.of(context),
+                ),
+              ),
             ],
           );
         },

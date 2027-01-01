@@ -201,6 +201,7 @@ S = {
  "simplifiedChinese": ("简体中文","簡體中文","Simplified Chinese","簡体字中国語"),
  "traditionalChinese": ("繁体中文","繁體中文","Traditional Chinese","繁体字中国語"),
  "hideComments": ("隐藏评论区","隱藏評論區","Hide comments","コメントを非表示"),
+ "hideMeHubNav": ("关闭系统页重复导航","關閉系統頁重複導航","Hide duplicate navigation on System","システムページの重複ナビを非表示"),
  "clipboardDetect": ("剪贴板链接识别","剪貼簿連結識別","Detect links in clipboard","クリップボードのリンク検出"),
  "clipboardDetectHint": ("回到应用时检测剪贴板里的影片链接（iOS 会提示读取剪贴板）","回到應用程式時偵測剪貼簿裡的影片連結（iOS 會提示讀取剪貼簿）","Check the clipboard for video links when returning to the app (iOS shows a paste prompt)","アプリに戻った時にリンクを検出します（iOS では確認が表示されます）"),
  "clipboardDetected": ("检测到影片 {code}","偵測到影片 {code}","Video {code} detected","動画 {code} を検出しました"),

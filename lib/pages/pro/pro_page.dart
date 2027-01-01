@@ -211,9 +211,17 @@ class _ProPageState extends State<ProPage> {
             },
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Padding(padding: const EdgeInsets.all(20), child: Text(l.proGuide)),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(l.proSignIn),
             subtitle: Text(
@@ -229,7 +237,11 @@ class _ProPageState extends State<ProPage> {
             ),
             onTap: () => toast(context, l.proClickPatToChange),
           ),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(l.proIHavePowered),
             enabled: !_busy,
@@ -243,13 +255,21 @@ class _ProPageState extends State<ProPage> {
             enabled: !_busy,
             onTap: _redeem,
           ),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(l.proPowerMethod),
             subtitle: Text(_server),
             onTap: _pickServer,
           ),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           if (pat != null && pat.accessKey.isNotEmpty)
             ListTile(
               title: Text(l.proPatreon),
@@ -264,7 +284,11 @@ class _ProPageState extends State<ProPage> {
               enabled: !_busy,
               onTap: _enterKey,
             ),
-          const Divider(height: 1),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           const _ReferralTiles(),
         ],
       ),

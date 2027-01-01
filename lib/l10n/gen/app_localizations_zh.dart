@@ -24,6 +24,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mine => '我的';
 
   @override
+  String get system => '系统';
+
+  @override
   String get settings => '设置';
 
   @override
@@ -599,6 +602,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideComments => '隐藏评论区';
 
   @override
+  String get hideMeHubNav => '关闭系统页重复导航';
+
+  @override
   String get homeContent => '首页显示内容';
 
   @override
@@ -640,6 +646,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get defaultQuality => '默认画质';
 
   @override
+  String get playbackBuffer => '播放缓冲';
+
+  @override
+  String get playbackBufferHint => '内存预读大小，下次打开或切换画质后生效';
+
+  @override
   String get longPressSpeed => '长按倍速';
 
   @override
@@ -650,6 +662,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resumePlayback => '从上次位置继续播放';
+
+  @override
+  String get preferLocalVideo => '优先使用本地视频';
+
+  @override
+  String get preferLocalVideoHint => '在线浏览时，若该视频已下载，直接播放本地文件';
 
   @override
   String get fullscreenLandscape => '全屏时自动横屏';
@@ -1069,6 +1087,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mine => '我的';
+
+  @override
+  String get system => '系統';
 
   @override
   String get settings => '設定';
@@ -1646,6 +1667,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get hideComments => '隱藏評論區';
 
   @override
+  String get hideMeHubNav => '關閉系統頁重複導航';
+
+  @override
   String get homeContent => '首頁顯示內容';
 
   @override
@@ -1687,6 +1711,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get defaultQuality => '預設畫質';
 
   @override
+  String get playbackBuffer => '播放緩衝';
+
+  @override
+  String get playbackBufferHint => '記憶體預讀大小，下次開啟或切換畫質後生效';
+
+  @override
   String get longPressSpeed => '長按倍速';
 
   @override
@@ -1697,6 +1727,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get resumePlayback => '從上次位置繼續播放';
+
+  @override
+  String get preferLocalVideo => '優先使用本機影片';
+
+  @override
+  String get preferLocalVideoHint => '線上瀏覽時，若該影片已下載，直接播放本機檔案';
 
   @override
   String get fullscreenLandscape => '全螢幕時自動橫向';

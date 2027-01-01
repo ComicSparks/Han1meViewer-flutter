@@ -12,6 +12,7 @@ import '../../src/rust/api/app.dart' as rapi;
 import '../../src/rust/api/models.dart';
 import '../../webview/web_auth.dart';
 import '../../widgets/common.dart';
+import '../../widgets/me_style.dart';
 import '../lock/lock_screen.dart';
 import '../mine/keyframes_page.dart';
 import '../pro/pro_page.dart';
@@ -48,27 +49,8 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<T?> _choose<T>(String title, List<(T, String)> options, T current) => showDialog<T>(
-        context: context,
-        builder: (c) => SimpleDialog(
-          title: Text(title),
-          children: [
-            RadioGroup<T>(
-              groupValue: current,
-              onChanged: (v) => Navigator.pop(c, v),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [for (final o in options) RadioListTile<T>(value: o.$1, title: Text(o.$2))],
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _header(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-        child: Text(t, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-      );
+  Future<T?> _choose<T>(String title, List<(T, String)> options, T current) =>
+      showMeChoiceSheet<T>(context, title: title, items: options, selected: current);
 
   Future<void> _toggleLock(bool v) async {
     if (v) {
@@ -102,6 +84,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
     final c = _cache;
     return Scaffold(
       appBar: AppBar(title: Text(l.settings)),
@@ -109,295 +92,370 @@ class _SettingsPageState extends State<SettingsPage> {
         builder: (context) => ListView(
           padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
           children: [
-            _header(l.general),
-            ListTile(
-              leading: const Icon(Icons.palette_outlined),
-              title: Text(l.theme),
-              subtitle: Text(switch (Prefs.theme.signal.value) {
-                'light' => l.themeLight,
-                'dark' => l.themeDark,
-                _ => l.followSystem,
-              }),
-              onTap: () async {
-                final v = await _choose(l.theme, [('system', l.followSystem), ('light', l.themeLight), ('dark', l.themeDark)],
-                    Prefs.theme.value);
-                if (v != null) Prefs.theme.value = v;
-              },
+            MeGroupLabel(l.theme),
+            MeSegmented<String>(
+              value: Prefs.theme.signal.value,
+              onChanged: (v) => Prefs.theme.value = v,
+              items: [
+                ('system', l.followSystem, Icons.phone_iphone),
+                ('light', l.themeLight, Icons.light_mode_outlined),
+                ('dark', l.themeDark, Icons.dark_mode_outlined),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(l.language),
-              subtitle: Text(_langName(l, Prefs.locale.signal.value)),
-              onTap: () async {
-                final v = await _choose(
-                  l.language,
-                  [for (final k in ['system', 'zh', 'zh_TW', 'en', 'ja']) (k, _langName(l, k))],
-                  Prefs.locale.value,
-                );
-                if (v != null) Prefs.locale.value = v;
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.home_outlined),
-              title: Text(l.homeContent),
-              subtitle: Text(_homeContentName(l, Prefs.homeContent.signal.value)),
-              onTap: () async {
-                final current = Prefs.homeContent.value;
-                final v = await _choose(l.homeContent, [
-                  ('home', l.homeContentHome),
-                  ('watching', l.homeContentWatching),
-                  ('latest', l.homeContentLatest),
-                  ('banner_watching', l.homeContentBannerWatching),
-                  ('banner_latest', l.homeContentBannerLatest),
-                ], current);
-                if (v == null || v == current || !context.mounted) return;
-                Prefs.homeContent.value = v;
-                toast(context, l.homeContentNextLaunch);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.subtitles_outlined),
-              title: Text(l.videoLanguage),
-              subtitle: Text(_net.videoLanguage == 'zht' ? l.traditionalChinese : l.simplifiedChinese),
-              onTap: () async {
-                final v = await _choose(l.videoLanguage, [('zhs', l.simplifiedChinese), ('zht', l.traditionalChinese)],
-                    _net.videoLanguage);
-                if (v != null) _saveNet(_net.copyWith(videoLanguage: v));
-              },
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.comments_disabled_outlined),
-              title: Text(l.hideComments),
-              value: Prefs.hideComments.signal.value,
-              onChanged: (v) => Prefs.hideComments.value = v,
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.content_paste_search),
-              title: Text(l.clipboardDetect),
-              subtitle: Text(l.clipboardDetectHint),
-              value: Prefs.clipboardDetect.signal.value,
-              onChanged: (v) => Prefs.clipboardDetect.value = v,
-            ),
-            ListTile(
-              leading: const Icon(Icons.public),
-              title: Text(l.networkSettings),
-              subtitle: Text(rapi.baseUrl()),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                await push(context, const NetworkSettingsPage());
-                setState(() => _net = rapi.netSettings());
-              },
-            ),
-            _header(l.player),
-            ListTile(
-              leading: const Icon(Icons.high_quality_outlined),
-              title: Text(l.defaultQuality),
-              subtitle: Text(Prefs.defaultQuality.signal.value),
-              onTap: () async {
-                final v = await _choose(l.defaultQuality, [for (final q in ['1080P', '720P', '480P', '360P']) (q, q)],
-                    Prefs.defaultQuality.value);
-                if (v != null) Prefs.defaultQuality.value = v;
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.fast_forward_outlined),
-              title: Text(l.longPressSpeed),
-              subtitle: Text('${Prefs.longPressSpeed.signal.value}x'),
-              onTap: () async {
-                final v = await _choose(l.longPressSpeed, [for (final s in [1.5, 2.0, 2.5, 3.0]) (s, '${s}x')],
-                    Prefs.longPressSpeed.value);
-                if (v != null) Prefs.longPressSpeed.value = v;
-              },
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.swipe_outlined),
-              title: Text(l.gestures),
-              subtitle: Text(l.gesturesHint),
-              value: Prefs.gestures.signal.value,
-              onChanged: (v) => Prefs.gestures.value = v,
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.history_toggle_off),
-              title: Text(l.resumePlayback),
-              value: Prefs.resumePlayback.signal.value,
-              onChanged: (v) => Prefs.resumePlayback.value = v,
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.screen_rotation_outlined),
-              title: Text(l.fullscreenLandscape),
-              value: Prefs.autoFullscreenLandscape.signal.value,
-              onChanged: (v) => Prefs.autoFullscreenLandscape.value = v,
-            ),
-            ListTile(
-              leading: const Icon(Icons.bookmarks_outlined),
-              title: Text(l.hKeyframes),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => push(context, const KeyframesPage()),
-            ),
-            _header(l.downloads),
-            ListTile(
-              leading: const Icon(Icons.call_split),
-              title: Text(l.downloadConcurrency),
-              subtitle: Text('${_net.downloadConcurrency}'),
-              onTap: () async {
-                final pro = Pro.powered.value;
-                final v = await showDialog<int>(
-                  context: context,
-                  builder: (c) => SimpleDialog(
-                    title: Text(l.downloadConcurrency),
-                    children: [
-                      for (final n in [1, 2, 3, 4, 5])
-                        ListTile(
-                          title: Text('$n', style: TextStyle(color: n > 1 && !pro ? Theme.of(c).disabledColor : null)),
-                          trailing: _net.downloadConcurrency == n ? const Icon(Icons.check) : null,
-                          onTap: () {
-                            if (n > 1 && !Pro.isPro) {
-                              Navigator.pop(c);
-                              Future.microtask(() {
-                                if (!context.mounted) return;
-                                toast(context, l.needPro);
-                                push(context, const ProPage());
-                              });
-                              return;
-                            }
-                            Navigator.pop(c, n);
-                          },
-                        ),
-                    ],
-                  ),
-                );
-                if (v != null) _saveNet(_net.copyWith(downloadConcurrency: v));
-              },
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.fiber_new_outlined),
-              title: Text(l.subscriptionUpdates),
-              subtitle: Text(l.subscriptionUpdatesHint),
-              value: Prefs.subUpdates.signal.value,
-              onChanged: (v) {
-                Prefs.subUpdates.value = v;
-                if (!v) subscriptionNewCount.value = 0;
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.speed),
-              title: Text(l.speedLimit),
-              subtitle: Text(_net.downloadSpeedLimitKb == 0 ? l.unlimited : '${formatBytes(_net.downloadSpeedLimitKb * 1024)}/s'),
-              onTap: () async {
-                final v = await _choose(
-                  l.speedLimit,
-                  [for (final k in [0, 512, 1024, 2048, 5120, 10240]) (k, k == 0 ? l.unlimited : '${formatBytes(k * 1024)}/s')],
-                  _net.downloadSpeedLimitKb,
-                );
-                if (v != null) _saveNet(_net.copyWith(downloadSpeedLimitKb: v));
-              },
-            ),
-            _header(l.privacy),
-            SwitchListTile(
-              secondary: const Icon(Icons.lock_outline),
-              title: Text(l.appLock),
-              subtitle: Text(l.appLockHint),
-              value: Prefs.lockEnabled.signal.value && Prefs.pinHash.signal.value.isNotEmpty,
-              onChanged: _toggleLock,
-            ),
-            if (Prefs.lockEnabled.signal.value) ...[
-              ListTile(
-                leading: const Icon(Icons.pin_outlined),
-                title: Text(l.changePin),
-                onTap: () async {
-                  if (!await _verifyPin()) return;
-                  if (!context.mounted) return;
-                  final hash = await push<String>(context, const PinSetupPage());
-                  if (hash != null) Prefs.pinHash.value = hash;
-                },
-              ),
-              if (biometricPlatform)
-                SwitchListTile(
-                  secondary: const Icon(Icons.fingerprint),
-                  title: Text(l.biometric),
-                  value: Prefs.biometric.signal.value,
-                  onChanged: (v) => Prefs.biometric.value = v,
+            MeGroupLabel(l.general),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.language,
+                  color: accent,
+                  label: l.language,
+                  value: _langName(l, Prefs.locale.signal.value),
+                  onTap: () async {
+                    final v = await _choose(
+                      l.language,
+                      [for (final k in ['system', 'zh', 'zh_TW', 'en', 'ja']) (k, _langName(l, k))],
+                      Prefs.locale.value,
+                    );
+                    if (v != null) Prefs.locale.value = v;
+                  },
                 ),
-              ListTile(
-                leading: const Icon(Icons.timer_outlined),
-                title: Text(l.lockDelay),
-                subtitle: Text(_delayName(l, Prefs.lockDelaySec.signal.value)),
-                onTap: () async {
-                  final v = await _choose(l.lockDelay, [for (final d in [0, 60, 300]) (d, _delayName(l, d))],
-                      Prefs.lockDelaySec.value);
-                  if (v != null) Prefs.lockDelaySec.value = v;
-                },
-              ),
-            ],
-            SwitchListTile(
-              secondary: const Icon(Icons.blur_on),
-              title: Text(l.blurInBackground),
-              subtitle: Text(l.blurInBackgroundHint),
-              value: Prefs.blurInBackground.signal.value,
-              onChanged: (v) => Prefs.blurInBackground.value = v,
+                MeRow(
+                  icon: Icons.home_outlined,
+                  color: accent,
+                  label: l.homeContent,
+                  value: _homeContentName(l, Prefs.homeContent.signal.value),
+                  onTap: () async {
+                    final current = Prefs.homeContent.value;
+                    final v = await _choose(l.homeContent, [
+                      ('home', l.homeContentHome),
+                      ('watching', l.homeContentWatching),
+                      ('latest', l.homeContentLatest),
+                      ('banner_watching', l.homeContentBannerWatching),
+                      ('banner_latest', l.homeContentBannerLatest),
+                    ], current);
+                    if (v == null || v == current || !context.mounted) return;
+                    Prefs.homeContent.value = v;
+                    toast(context, l.homeContentNextLaunch);
+                  },
+                ),
+                MeRow(
+                  icon: Icons.subtitles_outlined,
+                  color: accent,
+                  label: l.videoLanguage,
+                  value: _net.videoLanguage == 'zht' ? l.traditionalChinese : l.simplifiedChinese,
+                  onTap: () async {
+                    final v = await _choose(
+                      l.videoLanguage,
+                      [('zhs', l.simplifiedChinese), ('zht', l.traditionalChinese)],
+                      _net.videoLanguage,
+                    );
+                    if (v != null) _saveNet(_net.copyWith(videoLanguage: v));
+                  },
+                ),
+                MeSwitchRow(
+                  icon: Icons.comments_disabled_outlined,
+                  color: accent,
+                  label: l.hideComments,
+                  value: Prefs.hideComments.signal.value,
+                  onChanged: (v) => Prefs.hideComments.value = v,
+                ),
+                MeSwitchRow(
+                  icon: Icons.alt_route,
+                  color: accent,
+                  label: l.hideMeHubNav,
+                  value: Prefs.hideMeHubNav.signal.value,
+                  onChanged: (v) => Prefs.hideMeHubNav.value = v,
+                ),
+                MeSwitchRow(
+                  icon: Icons.content_paste_search,
+                  color: accent,
+                  label: l.clipboardDetect,
+                  subtitle: l.clipboardDetectHint,
+                  value: Prefs.clipboardDetect.signal.value,
+                  onChanged: (v) => Prefs.clipboardDetect.value = v,
+                ),
+                MeRow(
+                  icon: Icons.public,
+                  color: accent,
+                  label: l.networkSettings,
+                  value: Uri.tryParse(rapi.baseUrl())?.host ?? rapi.baseUrl(),
+                  onTap: () async {
+                    await push(context, const NetworkSettingsPage());
+                    setState(() => _net = rapi.netSettings());
+                  },
+                ),
+              ],
             ),
-            if (Native.supportsIconSwitch)
-              ListTile(
-                leading: const Icon(Icons.app_shortcut_outlined),
-                title: Text(l.disguiseIcon),
-                subtitle: Text(_iconName(l, Prefs.disguiseIcon.signal.value)),
-                onTap: () async {
-                  final v = await _choose(
-                    l.disguiseIcon,
-                    [for (final k in ['default', 'calc', 'cornhub', 'xxt']) (k, _iconName(l, k))],
-                    Prefs.disguiseIcon.value,
-                  );
-                  if (v == null || v == Prefs.disguiseIcon.value) return;
-                  if (await Native.setLauncherIcon(v)) {
-                    Prefs.disguiseIcon.value = v;
-                    if (context.mounted) toast(context, l.disguiseIconHint);
-                  }
-                },
-              ),
-            _header(l.storage),
-            ListTile(
-              leading: const Icon(Icons.image_outlined),
-              title: Text(l.imageCache),
-              subtitle: Text(c == null ? '…' : '${formatBytes(c.imageBytes)} / ${_net.imageCacheLimitMb} MB'),
-              onTap: () async {
-                final v = await _choose(l.imageCacheLimit, [for (final m in [128, 256, 512, 1024, 2048]) (m, '$m MB')],
-                    _net.imageCacheLimitMb);
-                if (v != null) await _saveNet(_net.copyWith(imageCacheLimitMb: v));
-              },
+            MeGroupLabel(l.player),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.high_quality_outlined,
+                  color: accent,
+                  label: l.defaultQuality,
+                  value: Prefs.defaultQuality.signal.value,
+                  onTap: () async {
+                    final v = await _choose(
+                      l.defaultQuality,
+                      [for (final q in ['1080P', '720P', '480P', '360P']) (q, q)],
+                      Prefs.defaultQuality.value,
+                    );
+                    if (v != null) Prefs.defaultQuality.value = v;
+                  },
+                ),
+                MeSwitchRow(
+                  icon: Icons.download_for_offline_outlined,
+                  color: accent,
+                  label: l.preferLocalVideo,
+                  subtitle: l.preferLocalVideoHint,
+                  value: Prefs.preferLocalVideo.signal.value,
+                  onChanged: (v) => Prefs.preferLocalVideo.value = v,
+                ),
+                MeRow(
+                  icon: Icons.memory_outlined,
+                  color: accent,
+                  label: l.playbackBuffer,
+                  subtitle: l.playbackBufferHint,
+                  value: '${Prefs.bufferMb.signal.value} MB',
+                  onTap: () async {
+                    final v = await _choose(
+                      l.playbackBuffer,
+                      [for (final n in Prefs.bufferChoices) (n, '$n MB')],
+                      Prefs.bufferChoices.contains(Prefs.bufferMb.value) ? Prefs.bufferMb.value : 128,
+                    );
+                    if (v != null) Prefs.bufferMb.value = v;
+                  },
+                ),
+                MeRow(
+                  icon: Icons.fast_forward_outlined,
+                  color: accent,
+                  label: l.longPressSpeed,
+                  value: '${Prefs.longPressSpeed.signal.value}x',
+                  onTap: () async {
+                    final v = await _choose(
+                      l.longPressSpeed,
+                      [for (final s in [1.5, 2.0, 2.5, 3.0]) (s, '${s}x')],
+                      Prefs.longPressSpeed.value,
+                    );
+                    if (v != null) Prefs.longPressSpeed.value = v;
+                  },
+                ),
+                MeSwitchRow(
+                  icon: Icons.swipe_outlined,
+                  color: accent,
+                  label: l.gestures,
+                  subtitle: l.gesturesHint,
+                  value: Prefs.gestures.signal.value,
+                  onChanged: (v) => Prefs.gestures.value = v,
+                ),
+                MeSwitchRow(
+                  icon: Icons.history_toggle_off,
+                  color: accent,
+                  label: l.resumePlayback,
+                  value: Prefs.resumePlayback.signal.value,
+                  onChanged: (v) => Prefs.resumePlayback.value = v,
+                ),
+                MeSwitchRow(
+                  icon: Icons.screen_rotation_outlined,
+                  color: accent,
+                  label: l.fullscreenLandscape,
+                  value: Prefs.autoFullscreenLandscape.signal.value,
+                  onChanged: (v) => Prefs.autoFullscreenLandscape.value = v,
+                ),
+                MeRow(
+                  icon: Icons.bookmarks_outlined,
+                  color: accent,
+                  label: l.hKeyframes,
+                  onTap: () => push(context, const KeyframesPage()),
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: Text(l.pageCache),
-              subtitle: Text(c == null ? '…' : formatBytes(c.pageBytes)),
+            MeGroupLabel(l.downloads),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.call_split,
+                  color: accent,
+                  label: l.downloadConcurrency,
+                  value: '${_net.downloadConcurrency}',
+                  onTap: () async {
+                    final v = await _choose(
+                      l.downloadConcurrency,
+                      [for (final n in [1, 2, 3, 4, 5]) (n, '$n')],
+                      _net.downloadConcurrency,
+                    );
+                    if (v == null) return;
+                    if (v > 1 && !Pro.isPro) {
+                      if (!context.mounted) return;
+                      toast(context, l.needPro);
+                      push(context, const ProPage());
+                      return;
+                    }
+                    _saveNet(_net.copyWith(downloadConcurrency: v));
+                  },
+                ),
+                MeSwitchRow(
+                  icon: Icons.fiber_new_outlined,
+                  color: accent,
+                  label: l.subscriptionUpdates,
+                  subtitle: l.subscriptionUpdatesHint,
+                  value: Prefs.subUpdates.signal.value,
+                  onChanged: (v) {
+                    Prefs.subUpdates.value = v;
+                    if (!v) subscriptionNewCount.value = 0;
+                  },
+                ),
+                MeRow(
+                  icon: Icons.speed,
+                  color: accent,
+                  label: l.speedLimit,
+                  value: _net.downloadSpeedLimitKb == 0
+                      ? l.unlimited
+                      : '${formatBytes(_net.downloadSpeedLimitKb * 1024)}/s',
+                  onTap: () async {
+                    final v = await _choose(
+                      l.speedLimit,
+                      [for (final k in [0, 512, 1024, 2048, 5120, 10240]) (k, k == 0 ? l.unlimited : '${formatBytes(k * 1024)}/s')],
+                      _net.downloadSpeedLimitKb,
+                    );
+                    if (v != null) _saveNet(_net.copyWith(downloadSpeedLimitKb: v));
+                  },
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.web_outlined),
-              title: Text(l.webviewData),
-              subtitle: Text(c == null ? '…' : formatBytes(c.webviewBytes)),
+            MeGroupLabel(l.privacy),
+            MeCardGroup(
+              children: [
+                MeSwitchRow(
+                  icon: Icons.lock_outline,
+                  color: accent,
+                  label: l.appLock,
+                  subtitle: l.appLockHint,
+                  value: Prefs.lockEnabled.signal.value && Prefs.pinHash.signal.value.isNotEmpty,
+                  onChanged: _toggleLock,
+                ),
+                if (Prefs.lockEnabled.signal.value) ...[
+                  MeRow(
+                    icon: Icons.pin_outlined,
+                    color: accent,
+                    label: l.changePin,
+                    onTap: () async {
+                      if (!await _verifyPin()) return;
+                      if (!context.mounted) return;
+                      final hash = await push<String>(context, const PinSetupPage());
+                      if (hash != null) Prefs.pinHash.value = hash;
+                    },
+                  ),
+                  if (biometricPlatform)
+                    MeSwitchRow(
+                      icon: Icons.fingerprint,
+                      color: accent,
+                      label: l.biometric,
+                      value: Prefs.biometric.signal.value,
+                      onChanged: (v) => Prefs.biometric.value = v,
+                    ),
+                  MeRow(
+                    icon: Icons.timer_outlined,
+                    color: accent,
+                    label: l.lockDelay,
+                    value: _delayName(l, Prefs.lockDelaySec.signal.value),
+                    onTap: () async {
+                      final v = await _choose(
+                        l.lockDelay,
+                        [for (final d in [0, 60, 300]) (d, _delayName(l, d))],
+                        Prefs.lockDelaySec.value,
+                      );
+                      if (v != null) Prefs.lockDelaySec.value = v;
+                    },
+                  ),
+                ],
+                MeSwitchRow(
+                  icon: Icons.blur_on,
+                  color: accent,
+                  label: l.blurInBackground,
+                  subtitle: l.blurInBackgroundHint,
+                  value: Prefs.blurInBackground.signal.value,
+                  onChanged: (v) => Prefs.blurInBackground.value = v,
+                ),
+                if (Native.supportsIconSwitch)
+                  MeRow(
+                    icon: Icons.app_shortcut_outlined,
+                    color: accent,
+                    label: l.disguiseIcon,
+                    value: _iconName(l, Prefs.disguiseIcon.signal.value),
+                    onTap: () async {
+                      final v = await _choose(
+                        l.disguiseIcon,
+                        [for (final k in ['default', 'calc', 'cornhub', 'xxt']) (k, _iconName(l, k))],
+                        Prefs.disguiseIcon.value,
+                      );
+                      if (v == null || v == Prefs.disguiseIcon.value) return;
+                      if (await Native.setLauncherIcon(v)) {
+                        Prefs.disguiseIcon.value = v;
+                        if (context.mounted) toast(context, l.disguiseIconHint);
+                      }
+                    },
+                  ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.public_off_outlined),
-              title: Text(l.clearBrowser),
-              subtitle: Text(l.clearBrowserHint),
-              onTap: () async {
-                if (!await confirm(context, l.clearBrowser, content: l.clearBrowserHint)) return;
-                await WebAuth.clearData();
-                await _loadCache();
-                if (context.mounted) toast(context, l.cleared);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.cleaning_services_outlined),
-              title: Text(l.clearCache),
-              subtitle: Text(l.clearCacheHint),
-              onTap: () async {
-                if (!await confirm(context, l.clearCache, content: l.clearCacheHint)) return;
-                await rapi.cacheClear();
-                await WebAuth.clearData();
-                PaintingBinding.instance.imageCache.clear();
-                await _loadCache();
-                if (context.mounted) toast(context, l.cleared);
-              },
+            MeGroupLabel(l.storage),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.image_outlined,
+                  color: accent,
+                  label: l.imageCache,
+                  value: c == null ? '…' : '${formatBytes(c.imageBytes)} / ${_net.imageCacheLimitMb} MB',
+                  onTap: () async {
+                    final v = await _choose(
+                      l.imageCacheLimit,
+                      [for (final m in [128, 256, 512, 1024, 2048]) (m, '$m MB')],
+                      _net.imageCacheLimitMb,
+                    );
+                    if (v != null) await _saveNet(_net.copyWith(imageCacheLimitMb: v));
+                  },
+                ),
+                MeRow(
+                  icon: Icons.description_outlined,
+                  color: accent,
+                  label: l.pageCache,
+                  value: c == null ? '…' : formatBytes(c.pageBytes),
+                  chevron: false,
+                ),
+                MeRow(
+                  icon: Icons.web_outlined,
+                  color: accent,
+                  label: l.webviewData,
+                  value: c == null ? '…' : formatBytes(c.webviewBytes),
+                  chevron: false,
+                ),
+                MeRow(
+                  icon: Icons.public_off_outlined,
+                  color: accent,
+                  label: l.clearBrowser,
+                  subtitle: l.clearBrowserHint,
+                  onTap: () async {
+                    if (!await confirm(context, l.clearBrowser, content: l.clearBrowserHint)) return;
+                    await WebAuth.clearData();
+                    await _loadCache();
+                    if (context.mounted) toast(context, l.cleared);
+                  },
+                ),
+                MeRow(
+                  icon: Icons.cleaning_services_outlined,
+                  color: accent,
+                  label: l.clearCache,
+                  subtitle: l.clearCacheHint,
+                  onTap: () async {
+                    if (!await confirm(context, l.clearCache, content: l.clearCacheHint)) return;
+                    await rapi.cacheClear();
+                    await WebAuth.clearData();
+                    PaintingBinding.instance.imageCache.clear();
+                    await _loadCache();
+                    if (context.mounted) toast(context, l.cleared);
+                  },
+                ),
+              ],
             ),
           ],
         ),

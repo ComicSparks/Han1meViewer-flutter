@@ -19,11 +19,13 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../player/player.dart';
 import '../../player/player_view.dart';
 import '../../src/rust/api/app.dart' as rapi;
+import '../../src/rust/api/download.dart' as dl;
 import '../../src/rust/api/hanime.dart' as hanime;
 import '../../src/rust/api/local.dart' as local;
 import '../../src/rust/api/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/net_image.dart';
+import '../../widgets/text_tabs.dart';
 import '../login_page.dart';
 import '../search/search_page.dart';
 import 'comments_view.dart';
@@ -42,6 +44,7 @@ class VideoPage extends StatefulWidget {
 class _VideoPageState extends State<VideoPage> with RouteAware {
   final HPlayer _player = HPlayer.create();
   final _playerKey = GlobalKey<PlayerViewState>();
+  final _commentsKey = GlobalKey();
   HanimeVideo? _video;
   Object? _error;
   String? _quality;
@@ -53,6 +56,9 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   bool _covered = false;
   ModalRoute<void>? _route;
   Duration? _resumeAt;
+
+  /// 明确从下载页打开，或在线浏览时命中已下载文件。
+  String? _localFile;
 
   // 可变状态（FRB 模型不可变）
   bool _isFav = false;
@@ -71,6 +77,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   }
 
   Widget _comments() => CommentsView(
+        key: _commentsKey,
         videoCode: widget.videoCode,
         csrfToken: _video?.csrfToken,
         currentUserId: _video?.currentUserId,
@@ -86,6 +93,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   void initState() {
     super.initState();
     WakelockPlus.enable().catchError((_) {});
+    _localFile = widget.localPath;
     _player.resumeHook = _resumeIfNeeded;
     _player.shouldPlay = () => mounted && !_covered && !_suspendAutoplay;
     _player.value.addListener(_onPlayback);
@@ -94,6 +102,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   }
 
   Future<void> _init() async {
+    final localFuture = _localFile != null ? Future<String?>.value(_localFile) : _preferredLocalFile();
     if (Prefs.resumePlayback.value) {
       try {
         final h = await local.historyGet(videoCode: widget.videoCode);
@@ -102,14 +111,43 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
         }
       } catch (_) {}
     }
-    if (widget.localPath != null) {
+    final file = await localFuture;
+    if (!mounted) return;
+    if (file != null) {
+      _localFile = file;
       _opened = true;
-      _player.open(widget.localPath!, isFile: true, start: _resumeAt).then((_) {
+      _player.open(file, isFile: true, start: _resumeAt).then((_) {
         if (_covered) _player.pause();
       });
     }
     _loadKeyframes();
     await _load();
+  }
+
+  /// 开关打开时，已完成且文件还在的下载优先于在线流。
+  /// 画质对齐默认画质；没有这一档时用已下载里最高的一档。
+  Future<String?> _preferredLocalFile() async {
+    if (!Prefs.preferLocalVideo.value) return null;
+    try {
+      final tasks = await dl.downloadFind(videoCode: widget.videoCode);
+      final ready = tasks.where((t) {
+        if (t.state != DownloadState.finished || t.videoPath.isEmpty) return false;
+        return File(t.videoPath).existsSync();
+      }).toList();
+      if (ready.isEmpty) return null;
+      final pref = Prefs.defaultQuality.value;
+      final match = ready.where((t) => t.quality == pref).firstOrNull;
+      if (match != null) return match.videoPath;
+      ready.sort((a, b) => _qualityPixels(b.quality).compareTo(_qualityPixels(a.quality)));
+      return ready.first.videoPath;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int _qualityPixels(String q) {
+    final m = RegExp(r'(\d+)').firstMatch(q);
+    return m == null ? 0 : int.parse(m.group(1)!);
   }
 
   Future<void> _loadKeyframes() async {
@@ -171,9 +209,10 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   Future<void> _resumeIfNeeded() async {
     if (_player.hasSource) return;
     final start = _player.value.value.position > Duration.zero ? _player.value.value.position : _resumeAt;
-    if (widget.localPath != null) {
+    final file = _localFile;
+    if (file != null) {
       _opened = true;
-      await _player.open(widget.localPath!, isFile: true, start: start);
+      await _player.open(file, isFile: true, start: start);
       return;
     }
     final v = _video;
@@ -197,8 +236,9 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
   }
 
   void _retry() {
-    if (widget.localPath != null) {
-      _player.open(widget.localPath!, isFile: true, start: _player.value.value.position);
+    final file = _localFile;
+    if (file != null) {
+      _player.open(file, isFile: true, start: _player.value.value.position);
       return;
     }
     final link = _video?.links.where((e) => e.quality == _quality).firstOrNull;
@@ -551,7 +591,7 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
         fullscreen: _fullscreen,
         onToggleFullscreen: _toggleFullscreen,
         onBack: () => _fullscreen ? _toggleFullscreen() : Navigator.of(context).maybePop(),
-        qualities: widget.localPath != null ? const [] : (_video?.links.map((e) => e.quality).toList() ?? const []),
+        qualities: _localFile != null ? const [] : (_video?.links.map((e) => e.quality).toList() ?? const []),
         quality: _quality,
         onQuality: _switchQuality,
         keyframes: Prefs.hKeyframesEnabled.value ? (_keyframes?.keyframes ?? const []) : null,
@@ -619,7 +659,22 @@ class _VideoPageState extends State<VideoPage> with RouteAware {
         child: Column(
           children: [
             player,
-            TabBar(tabs: [Tab(text: l.intro), if (showComments) Tab(text: _commentTitle(l))]),
+            Builder(
+              builder: (context) {
+                final controller = DefaultTabController.of(context);
+                return AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, _) => TextTabs(
+                    labels: [
+                      l.intro,
+                      if (showComments) _commentTitle(l),
+                    ],
+                    index: controller.index,
+                    onChanged: controller.animateTo,
+                  ),
+                );
+              },
+            ),
             Expanded(
               child: TabBarView(
                 children: [

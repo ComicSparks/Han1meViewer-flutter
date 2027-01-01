@@ -3,12 +3,14 @@ import 'package:signals_flutter/signals_flutter.dart';
 
 import '../core/app_update.dart';
 import '../core/downloads.dart';
+import '../core/nav.dart';
 import '../core/prefs.dart';
 import '../core/sub_updates.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../widgets/floating_tab_bar.dart';
 import 'home/home_page.dart';
+import 'mine/mine_hub_page.dart';
 import 'mine/mine_page.dart';
-import 'mine/subscriptions_page.dart';
 
 final homeShellKey = GlobalKey<HomeShellState>();
 
@@ -22,21 +24,24 @@ class HomeShell extends StatefulWidget {
 
 class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
-  final _subscriptionsKey = GlobalKey<SubscriptionsPageState>();
+  final _hubKey = GlobalKey<MineHubPageState>();
+  final _bodyKey = GlobalKey();
   late final List<Widget> _pages = [
     homeTabFor(Prefs.homeContent.value),
-    SubscriptionsPage(key: _subscriptionsKey),
+    MineHubPage(key: _hubKey),
     const MinePage(),
   ];
 
   @override
   void initState() {
     super.initState();
+    openMineHubTab = openHubTab;
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    if (openMineHubTab == openHubTab) openMineHubTab = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -45,15 +50,21 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_index != 1) return;
     if (state == AppLifecycleState.paused) {
-      _subscriptionsKey.currentState?.markSeen();
+      _hubKey.currentState?.markSubscriptionsSeen();
     }
   }
 
   void select(int i) {
     if (i == _index) return;
-    if (_index == 1) _subscriptionsKey.currentState?.markSeen();
+    if (_index == 1) _hubKey.currentState?.markSubscriptionsSeen();
     setState(() => _index = i);
-    if (i == 1 && takeSubscriptionListDirty()) _subscriptionsKey.currentState?.refresh();
+    if (i == 1 && takeSubscriptionListDirty()) _hubKey.currentState?.refreshSubscriptions();
+  }
+
+  /// 从「系统」页跳到「我的」聚合页的指定页签。
+  void openHubTab(int hubIndex) {
+    select(1);
+    _hubKey.currentState?.selectTab(hubIndex);
   }
 
   @override
@@ -76,26 +87,28 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
     final dests = [
       (Icons.home_outlined, Icons.home, l.home, false),
-      (Icons.subscriptions_outlined, Icons.subscriptions, l.subscriptions, true),
-      (Icons.person_outline, Icons.person, l.mine, false),
+      (Icons.person_outline, Icons.person, l.mine, true),
+      (Icons.settings_outlined, Icons.settings, l.system, false),
     ];
-    final body = IndexedStack(index: _index, children: _pages);
+    final body = KeyedSubtree(
+      key: _bodyKey,
+      child: IndexedStack(index: _index, children: _pages),
+    );
     final wide = MediaQuery.sizeOf(context).width >= 720;
     if (!wide) {
-      return Scaffold(
+      return floatingTabShell(
+        context: context,
         body: body,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: select,
-          destinations: [
-            for (final d in dests)
-              NavigationDestination(
-                icon: navIcon(d.$1, subs: d.$4, mine: d.$3 == l.mine),
-                selectedIcon: navIcon(d.$2, subs: d.$4, mine: d.$3 == l.mine),
-                label: d.$3,
-              ),
-          ],
-        ),
+        index: _index,
+        onChanged: select,
+        items: [
+          for (final d in dests)
+            FloatingTabItem(
+              label: d.$3,
+              icon: navIcon(d.$1, subs: d.$4, mine: d.$3 == l.system),
+              activeIcon: navIcon(d.$2, subs: d.$4, mine: d.$3 == l.system),
+            ),
+        ],
       );
     }
     final extended = MediaQuery.sizeOf(context).width >= 1280;
@@ -118,8 +131,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               destinations: [
                 for (final d in dests)
                   NavigationRailDestination(
-                    icon: navIcon(d.$1, subs: d.$4, mine: d.$3 == l.mine),
-                    selectedIcon: navIcon(d.$2, subs: d.$4, mine: d.$3 == l.mine),
+                    icon: navIcon(d.$1, subs: d.$4, mine: d.$3 == l.system),
+                    selectedIcon: navIcon(d.$2, subs: d.$4, mine: d.$3 == l.system),
                     label: Text(d.$3),
                   ),
               ],

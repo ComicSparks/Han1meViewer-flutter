@@ -131,6 +131,12 @@ abstract class AppLocalizations {
   /// **'我的'**
   String get mine;
 
+  /// No description provided for @system.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统'**
+  String get system;
+
   /// No description provided for @settings.
   ///
   /// In zh, this message translates to:
@@ -1241,6 +1247,12 @@ abstract class AppLocalizations {
   /// **'隐藏评论区'**
   String get hideComments;
 
+  /// No description provided for @hideMeHubNav.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭系统页重复导航'**
+  String get hideMeHubNav;
+
   /// No description provided for @homeContent.
   ///
   /// In zh, this message translates to:
@@ -1319,6 +1331,18 @@ abstract class AppLocalizations {
   /// **'默认画质'**
   String get defaultQuality;
 
+  /// No description provided for @playbackBuffer.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放缓冲'**
+  String get playbackBuffer;
+
+  /// No description provided for @playbackBufferHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'内存预读大小，下次打开或切换画质后生效'**
+  String get playbackBufferHint;
+
   /// No description provided for @longPressSpeed.
   ///
   /// In zh, this message translates to:
@@ -1342,6 +1366,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'从上次位置继续播放'**
   String get resumePlayback;
+
+  /// No description provided for @preferLocalVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'优先使用本地视频'**
+  String get preferLocalVideo;
+
+  /// No description provided for @preferLocalVideoHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线浏览时，若该视频已下载，直接播放本地文件'**
+  String get preferLocalVideoHint;
 
   /// No description provided for @fullscreenLandscape.
   ///

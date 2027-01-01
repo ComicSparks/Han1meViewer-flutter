@@ -7,6 +7,9 @@ final navigatorKey = GlobalKey<NavigatorState>();
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 final routeObserver = RouteObserver<ModalRoute<void>>();
 
+/// 由 HomeShell 注册：切到底栏「我的」并打开指定聚合页签。
+void Function(int hubTab)? openMineHubTab;
+
 /// 等待根 Navigator 就绪（启动早期就可能收到 CF 挑战）
 Future<BuildContext?> waitNavigatorContext() async {
   for (var i = 0; i < 100; i++) {

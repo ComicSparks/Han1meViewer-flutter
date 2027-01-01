@@ -8,6 +8,7 @@ import '../../src/rust/api/app.dart' as rapi;
 import '../../src/rust/api/models.dart';
 import '../../webview/web_auth.dart';
 import '../../widgets/common.dart';
+import '../../widgets/me_style.dart';
 
 class NetworkSettingsPage extends StatefulWidget {
   const NetworkSettingsPage({super.key});
@@ -127,27 +128,21 @@ class _NetworkSettingsPageState extends State<NetworkSettingsPage> {
     }
   }
 
-  Widget _header(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-        child: Text(t, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-      );
-
-  Widget _field(TextEditingController c, String label, {String? hint, int maxLines = 1, TextInputType? type}) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: TextField(
-          controller: c,
-          maxLines: maxLines,
-          keyboardType: type,
-          onChanged: (_) => setState(() => _dirty = true),
-          decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), isDense: true),
-        ),
-      );
+  String _proxyName(AppLocalizations l, String mode) => switch (mode) {
+        'none' => l.proxyNone,
+        'http' => 'HTTP',
+        'socks5' => 'SOCKS5',
+        _ => l.proxySystem,
+      };
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
     final id = _identity;
     final currentHost = Uri.tryParse(_s.domain)?.host ?? '';
+    final dohPreset = dohPresets.contains(_s.dohPreset) ? _s.dohPreset : 'alidns';
+    final proxyMode = proxyModes.contains(_s.proxyMode) ? _s.proxyMode : 'system';
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) async {
@@ -167,123 +162,228 @@ class _NetworkSettingsPageState extends State<NetworkSettingsPage> {
         body: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            _header(l.domain),
-            RadioGroup<String>(
-              groupValue: currentHost,
-              onChanged: (h) => _update(_s.copyWith(domain: 'https://$h/')),
-              child: Column(
-                children: [
-                  for (final h in hanimeHosts) RadioListTile<String>(value: h, title: Text(h), dense: true),
-                ],
-              ),
-            ),
-            SwitchListTile(
-              title: Text(l.customMirror),
-              value: _s.useCustomMirror,
-              onChanged: (v) => _update(_s.copyWith(useCustomMirror: v)),
-            ),
-            if (_s.useCustomMirror) _field(_mirror, l.customMirror, hint: 'https://example.com/'),
-            _header(l.dns),
-            SwitchListTile(
-              title: Text(l.builtInHosts),
-              subtitle: Text(l.builtInHostsHint),
-              value: _s.useBuiltInHosts,
-              onChanged: (v) => _update(_s.copyWith(useBuiltInHosts: v)),
-            ),
-            if (_s.useBuiltInHosts) _field(_hosts, l.customIps, hint: '104.21.x.x, 172.67.x.x', maxLines: 2),
-            SwitchListTile(
-              title: const Text('DNS over HTTPS'),
-              value: _s.useDoh,
-              onChanged: (v) => _update(_s.copyWith(useDoh: v)),
-            ),
-            if (_s.useDoh) ...[
-              ListTile(
-                title: Text(l.dohServer),
-                trailing: DropdownButton<String>(
-                  value: dohPresets.contains(_s.dohPreset) ? _s.dohPreset : 'alidns',
-                  items: [for (final p in dohPresets) DropdownMenuItem(value: p, child: Text(p))],
-                  onChanged: (v) => _update(_s.copyWith(dohPreset: v)),
+            MeGroupLabel(l.domain),
+            MeCardGroup(
+              children: [
+                for (final h in hanimeHosts)
+                  MeRow(
+                    icon: Icons.public,
+                    color: accent,
+                    label: h,
+                    chevron: false,
+                    trailing: h == currentHost ? Icon(Icons.check, size: 18, color: accent) : null,
+                    onTap: () => _update(_s.copyWith(domain: 'https://$h/')),
+                  ),
+                MeSwitchRow(
+                  icon: Icons.link,
+                  color: accent,
+                  label: l.customMirror,
+                  value: _s.useCustomMirror,
+                  onChanged: (v) => _update(_s.copyWith(useCustomMirror: v)),
                 ),
-              ),
-              if (_s.dohPreset == 'custom') ...[
-                _field(_dohUrl, 'DoH URL', hint: 'https://dns.example/dns-query'),
-                _field(_dohBoot, l.bootstrapIps, hint: '1.1.1.1, 8.8.8.8'),
+                if (_s.useCustomMirror)
+                  MeField(
+                    controller: _mirror,
+                    label: l.customMirror,
+                    hint: 'https://example.com/',
+                    onChanged: (_) => setState(() => _dirty = true),
+                  ),
               ],
-              ListTile(
-                title: Text(l.timeout),
-                trailing: DropdownButton<int>(
-                  value: _s.dohTimeoutSecs.clamp(2, 15),
-                  items: [for (final t in [2, 3, 5, 8, 10, 15]) DropdownMenuItem(value: t, child: Text('${t}s'))],
-                  onChanged: (v) => _update(_s.copyWith(dohTimeoutSecs: v)),
+            ),
+            MeGroupLabel(l.dns),
+            MeCardGroup(
+              children: [
+                MeSwitchRow(
+                  icon: Icons.dns_outlined,
+                  color: accent,
+                  label: l.builtInHosts,
+                  subtitle: l.builtInHostsHint,
+                  value: _s.useBuiltInHosts,
+                  onChanged: (v) => _update(_s.copyWith(useBuiltInHosts: v)),
                 ),
-              ),
-            ],
-            ListTile(leading: const Icon(Icons.dns_outlined), title: Text(l.dnsDiagnose), onTap: _diagnose),
-            _header(l.proxy),
-            ListTile(
-              title: Text(l.proxyMode),
-              trailing: DropdownButton<String>(
-                value: proxyModes.contains(_s.proxyMode) ? _s.proxyMode : 'system',
-                items: [
-                  DropdownMenuItem(value: 'system', child: Text(l.proxySystem)),
-                  DropdownMenuItem(value: 'none', child: Text(l.proxyNone)),
-                  const DropdownMenuItem(value: 'http', child: Text('HTTP')),
-                  const DropdownMenuItem(value: 'socks5', child: Text('SOCKS5')),
+                if (_s.useBuiltInHosts)
+                  MeField(
+                    controller: _hosts,
+                    label: l.customIps,
+                    hint: '104.21.x.x, 172.67.x.x',
+                    maxLines: 2,
+                    onChanged: (_) => setState(() => _dirty = true),
+                  ),
+                MeSwitchRow(
+                  icon: Icons.https_outlined,
+                  color: accent,
+                  label: 'DNS over HTTPS',
+                  value: _s.useDoh,
+                  onChanged: (v) => _update(_s.copyWith(useDoh: v)),
+                ),
+                if (_s.useDoh) ...[
+                  MeRow(
+                    icon: Icons.cloud_outlined,
+                    color: accent,
+                    label: l.dohServer,
+                    value: dohPreset,
+                    onTap: () async {
+                      final v = await showMeChoiceSheet<String>(
+                        context,
+                        title: l.dohServer,
+                        items: [for (final p in dohPresets) (p, p)],
+                        selected: dohPreset,
+                      );
+                      if (v != null) _update(_s.copyWith(dohPreset: v));
+                    },
+                  ),
+                  if (_s.dohPreset == 'custom') ...[
+                    MeField(
+                      controller: _dohUrl,
+                      label: 'DoH URL',
+                      hint: 'https://dns.example/dns-query',
+                      onChanged: (_) => setState(() => _dirty = true),
+                    ),
+                    MeField(
+                      controller: _dohBoot,
+                      label: l.bootstrapIps,
+                      hint: '1.1.1.1, 8.8.8.8',
+                      onChanged: (_) => setState(() => _dirty = true),
+                    ),
+                  ],
+                  MeRow(
+                    icon: Icons.timer_outlined,
+                    color: accent,
+                    label: l.timeout,
+                    value: '${_s.dohTimeoutSecs.clamp(2, 15)}s',
+                    onTap: () async {
+                      final v = await showMeChoiceSheet<int>(
+                        context,
+                        title: l.timeout,
+                        items: [for (final t in [2, 3, 5, 8, 10, 15]) (t, '${t}s')],
+                        selected: _s.dohTimeoutSecs.clamp(2, 15),
+                      );
+                      if (v != null) _update(_s.copyWith(dohTimeoutSecs: v));
+                    },
+                  ),
                 ],
-                onChanged: (v) => _update(_s.copyWith(proxyMode: v)),
-              ),
+                MeRow(
+                  icon: Icons.travel_explore,
+                  color: accent,
+                  label: l.dnsDiagnose,
+                  onTap: _diagnose,
+                ),
+              ],
             ),
-            if (_s.proxyMode == 'http' || _s.proxyMode == 'socks5') ...[
-              _field(_proxyHost, l.proxyHost, hint: '127.0.0.1'),
-              _field(_proxyPort, l.proxyPort, hint: '7890', type: TextInputType.number),
-            ],
-            _header(l.identity),
-            if (id != null) ...[
-              ListTile(
-                title: Text(l.deviceProfile),
-                subtitle: Text('${id.profile.model} · Android ${id.profile.androidVersion} · Chrome ${id.profile.chromeMajor}'),
-              ),
-              ListTile(
-                title: Text(l.currentUserAgent),
-                subtitle: Text(id.effectiveUserAgent, style: Theme.of(context).textTheme.bodySmall),
-                trailing: Chip(label: Text(id.followingWebview ? l.followingWebview : l.androidDisguise)),
-                onLongPress: () => Clipboard.setData(ClipboardData(text: id.effectiveUserAgent)),
-              ),
-              ListTile(
-                title: const Text('cf_clearance'),
-                trailing: Icon(id.hasCfClearance ? Icons.check_circle : Icons.remove_circle_outline,
-                    color: id.hasCfClearance ? Colors.green : null),
-              ),
-            ],
-            ListTile(
-              leading: const Icon(Icons.shield_outlined),
-              title: Text(l.verifyNow),
-              subtitle: Text(l.verifyNowHint),
-              enabled: WebAuth.available,
-              onTap: () async {
-                final ok = await WebAuth.verifyManually(context);
-                await _loadIdentity();
-                if (context.mounted) toast(context, ok ? l.verifySuccess : l.verifyCancelled);
-              },
+            MeGroupLabel(l.proxy),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.vpn_lock_outlined,
+                  color: accent,
+                  label: l.proxyMode,
+                  value: _proxyName(l, proxyMode),
+                  onTap: () async {
+                    final v = await showMeChoiceSheet<String>(
+                      context,
+                      title: l.proxyMode,
+                      items: [
+                        ('system', l.proxySystem),
+                        ('none', l.proxyNone),
+                        ('http', 'HTTP'),
+                        ('socks5', 'SOCKS5'),
+                      ],
+                      selected: proxyMode,
+                    );
+                    if (v != null) _update(_s.copyWith(proxyMode: v));
+                  },
+                ),
+                if (_s.proxyMode == 'http' || _s.proxyMode == 'socks5') ...[
+                  MeField(
+                    controller: _proxyHost,
+                    label: l.proxyHost,
+                    hint: '127.0.0.1',
+                    onChanged: (_) => setState(() => _dirty = true),
+                  ),
+                  MeField(
+                    controller: _proxyPort,
+                    label: l.proxyPort,
+                    hint: '7890',
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() => _dirty = true),
+                  ),
+                ],
+              ],
             ),
-            ListTile(leading: const Icon(Icons.input), title: Text(l.manualCfImport), onTap: _manualImport),
-            ListTile(
-              leading: const Icon(Icons.cleaning_services_outlined),
-              title: Text(l.clearCf),
-              onTap: () async {
-                await rapi.cfClear();
-                await _loadIdentity();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.casino_outlined),
-              title: Text(l.regenerateIdentity),
-              subtitle: Text(l.regenerateIdentityHint),
-              onTap: () async {
-                if (!await confirm(context, l.regenerateIdentity, content: l.regenerateIdentityHint)) return;
-                final i = await rapi.identityRegenerate();
-                if (mounted) setState(() => _identity = i);
-              },
+            MeGroupLabel(l.identity),
+            MeCardGroup(
+              children: [
+                if (id != null) ...[
+                  MeRow(
+                    icon: Icons.smartphone_outlined,
+                    color: accent,
+                    label: l.deviceProfile,
+                    subtitle: '${id.profile.model} · Android ${id.profile.androidVersion} · Chrome ${id.profile.chromeMajor}',
+                    chevron: false,
+                  ),
+                  MeRow(
+                    icon: Icons.badge_outlined,
+                    color: accent,
+                    label: l.currentUserAgent,
+                    subtitle: id.effectiveUserAgent,
+                    chevron: false,
+                    trailing: Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(id.followingWebview ? l.followingWebview : l.androidDisguise),
+                    ),
+                    onTap: () => Clipboard.setData(ClipboardData(text: id.effectiveUserAgent)),
+                  ),
+                  MeRow(
+                    icon: Icons.cookie_outlined,
+                    color: accent,
+                    label: 'cf_clearance',
+                    chevron: false,
+                    trailing: Icon(
+                      id.hasCfClearance ? Icons.check_circle : Icons.remove_circle_outline,
+                      color: id.hasCfClearance ? Colors.green : null,
+                    ),
+                  ),
+                ],
+                MeRow(
+                  icon: Icons.shield_outlined,
+                  color: accent,
+                  label: l.verifyNow,
+                  subtitle: l.verifyNowHint,
+                  onTap: WebAuth.available
+                      ? () async {
+                          final ok = await WebAuth.verifyManually(context);
+                          await _loadIdentity();
+                          if (context.mounted) toast(context, ok ? l.verifySuccess : l.verifyCancelled);
+                        }
+                      : null,
+                ),
+                MeRow(
+                  icon: Icons.input,
+                  color: accent,
+                  label: l.manualCfImport,
+                  onTap: _manualImport,
+                ),
+                MeRow(
+                  icon: Icons.cleaning_services_outlined,
+                  color: accent,
+                  label: l.clearCf,
+                  onTap: () async {
+                    await rapi.cfClear();
+                    await _loadIdentity();
+                  },
+                ),
+                MeRow(
+                  icon: Icons.casino_outlined,
+                  color: accent,
+                  label: l.regenerateIdentity,
+                  subtitle: l.regenerateIdentityHint,
+                  onTap: () async {
+                    if (!await confirm(context, l.regenerateIdentity, content: l.regenerateIdentityHint)) return;
+                    final i = await rapi.identityRegenerate();
+                    if (mounted) setState(() => _identity = i);
+                  },
+                ),
+              ],
             ),
           ],
         ),

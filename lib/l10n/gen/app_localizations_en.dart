@@ -24,6 +24,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mine => 'Me';
 
   @override
+  String get system => 'System';
+
+  @override
   String get settings => 'Settings';
 
   @override
@@ -609,6 +612,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideComments => 'Hide comments';
 
   @override
+  String get hideMeHubNav => 'Hide duplicate navigation on System';
+
+  @override
   String get homeContent => 'Home content';
 
   @override
@@ -651,6 +657,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get defaultQuality => 'Default quality';
 
   @override
+  String get playbackBuffer => 'Playback buffer';
+
+  @override
+  String get playbackBufferHint =>
+      'In-memory readahead. Applies the next time a video opens or the quality changes';
+
+  @override
   String get longPressSpeed => 'Long-press speed';
 
   @override
@@ -662,6 +675,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resumePlayback => 'Resume from last position';
+
+  @override
+  String get preferLocalVideo => 'Prefer local video';
+
+  @override
+  String get preferLocalVideoHint =>
+      'When browsing online, play the downloaded file if this video is already saved';
 
   @override
   String get fullscreenLandscape => 'Landscape in fullscreen';

@@ -3,10 +3,13 @@ import 'package:signals_flutter/signals_flutter.dart';
 
 import '../../core/app_update.dart';
 import '../../core/nav.dart';
+import '../../core/prefs.dart';
 import '../../core/pro.dart';
 import '../../core/session.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/common.dart';
+import '../../widgets/floating_tab_bar.dart';
+import '../../widgets/me_style.dart';
 import '../../widgets/net_image.dart';
 import '../downloads/downloads_page.dart';
 import '../login_page.dart';
@@ -16,9 +19,6 @@ import '../settings/settings_page.dart';
 import 'account_page.dart';
 import 'keyframes_page.dart';
 import 'local_history_page.dart';
-import 'my_list_page.dart';
-import 'online_history_page.dart';
-import 'playlists_page.dart';
 
 class MinePage extends StatelessWidget {
   const MinePage({super.key});
@@ -26,95 +26,195 @@ class MinePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.mine),
-        actions: [
-          SignalBuilder(
-            builder: (context) {
-              final powered = Pro.powered.value;
-              return IconButton(
-                tooltip: powered ? l.proPowered : l.proTitle,
-                icon: Icon(powered ? Icons.offline_bolt : Icons.offline_bolt_outlined),
-                onPressed: () async {
-                  await push(context, const ProPage());
-                  Pro.refresh();
-                },
-              );
-            },
-          ),
-          SignalBuilder(
-            builder: (context) => IconButton(
-              tooltip: l.about,
-              icon: AppUpdate.showDot ? const Badge(child: Icon(Icons.info_outline)) : const Icon(Icons.info_outline),
-              onPressed: () => push(context, const AboutPage()),
-            ),
-          ),
-          IconButton(
-            tooltip: l.settings,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => push(context, const SettingsPage()),
-          ),
-        ],
-      ),
       body: SignalBuilder(
         builder: (context) {
           final s = Session.state.value;
           final links = AppUpdate.links.value.entries.toList();
-          Widget tile(IconData icon, String title, Widget page, {bool needLogin = false}) => ListTile(
-                leading: Icon(icon),
-                title: Text(title),
-                trailing: const Icon(Icons.chevron_right),
-                enabled: !needLogin || s.loggedIn,
-                onTap: () => push(context, page),
-              );
+          final powered = Pro.powered.value;
           return ListView(
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 8,
+              bottom: FloatingTabScope.of(context),
+            ),
             children: [
+              if (links.isNotEmpty) ...[
+                const MeGroupLabel('推荐'),
+                MeCardGroup(
+                  children: [
+                    for (final entry in links)
+                      MeRow(
+                        icon: Icons.send_outlined,
+                        color: accent,
+                        label: entry.key,
+                        onTap: () => AppUpdate.openHttp(entry.value),
+                      ),
+                  ],
+                ),
+              ],
+              const MeGroupLabel('账号'),
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: CircleAvatar(
-                      radius: 28,
-                      child: s.avatarUrl == null
-                          ? const Icon(Icons.person)
-                          : ClipOval(child: NetImage(s.avatarUrl, width: 56, height: 56)),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Material(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => push(
+                      context,
+                      s.loggedIn ? const AccountPage() : const LoginPage(),
                     ),
-                    title: Text(s.loggedIn ? (s.username ?? '-') : l.notLoggedIn),
-                    subtitle: Text(s.loggedIn ? l.tapToManageAccount : l.tapToLogin),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => push(context, s.loggedIn ? const AccountPage() : const LoginPage()),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          ClipOval(
+                            child: SizedBox(
+                              width: 52,
+                              height: 52,
+                              child: s.avatarUrl == null
+                                  ? ColoredBox(
+                                      color: Theme.of(context).colorScheme.surface,
+                                      child: const Icon(Icons.person),
+                                    )
+                                  : NetImage(s.avatarUrl, width: 52, height: 52),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.loggedIn ? (s.username ?? '-') : l.notLoggedIn,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  s.loggedIn ? l.tapToManageAccount : l.tapToLogin,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-              if (links.isNotEmpty) ...[
-                const Divider(),
-                for (final entry in links)
-                  ListTile(
-                    leading: const Icon(Icons.link),
-                    title: Text(entry.key),
-                    onTap: () => AppUpdate.openHttp(entry.value),
-                  ),
-                const Divider(),
-              ],
-              tile(Icons.history, l.localHistory, const LocalHistoryPage()),
-              tile(Icons.cloud_sync_outlined, l.onlineHistory, const OnlineHistoryPage(), needLogin: true),
-              tile(Icons.favorite_border, l.favorites, MyListPage(listType: 'likes', title: l.favorites), needLogin: true),
-              tile(Icons.watch_later_outlined, l.watchLater, MyListPage(listType: 'saves', title: l.watchLater),
-                  needLogin: true),
-              tile(Icons.playlist_play, l.playlists, const PlaylistsPage(), needLogin: true),
-              tile(Icons.download_outlined, l.downloads, const DownloadsPage()),
-              const Divider(),
-              tile(Icons.bookmarks_outlined, l.hKeyframes, const KeyframesPage()),
-              if (s.loggedIn)
-                ListTile(
-                  leading: const Icon(Icons.logout),
-                  title: Text(l.logout),
-                  onTap: () async {
-                    if (await confirm(context, l.logoutConfirm)) await Session.logout();
-                  },
+              if (!Prefs.hideMeHubNav.signal.value) ...[
+                const SizedBox(height: 12),
+                MeCardGroup(
+                  children: [
+                    MeRow(
+                      icon: Icons.subscriptions_outlined,
+                      color: accent,
+                      label: l.subscriptions,
+                      onTap: () => openMineHubTab?.call(0),
+                    ),
+                    MeRow(
+                      icon: Icons.cloud_sync_outlined,
+                      color: accent,
+                      label: l.onlineHistory,
+                      onTap: () => openMineHubTab?.call(1),
+                    ),
+                    MeRow(
+                      icon: Icons.favorite_border,
+                      color: accent,
+                      label: l.favorites,
+                      onTap: () => openMineHubTab?.call(2),
+                    ),
+                    MeRow(
+                      icon: Icons.watch_later_outlined,
+                      color: accent,
+                      label: l.watchLater,
+                      onTap: () => openMineHubTab?.call(3),
+                    ),
+                    MeRow(
+                      icon: Icons.playlist_play,
+                      color: accent,
+                      label: l.playlists,
+                      onTap: () => openMineHubTab?.call(4),
+                    ),
+                  ],
                 ),
+              ],
+              const SizedBox(height: 12),
+              MeCardGroup(
+                children: [
+                  MeRow(
+                    icon: Icons.history,
+                    color: accent,
+                    label: l.localHistory,
+                    onTap: () => push(context, const LocalHistoryPage()),
+                  ),
+                  MeRow(
+                    icon: Icons.download_outlined,
+                    color: accent,
+                    label: l.downloads,
+                    onTap: () => push(context, const DownloadsPage()),
+                  ),
+                  MeRow(
+                    icon: Icons.bookmarks_outlined,
+                    color: accent,
+                    label: l.hKeyframes,
+                    onTap: () => push(context, const KeyframesPage()),
+                  ),
+                  if (s.loggedIn)
+                    MeRow(
+                      icon: Icons.logout,
+                      color: Colors.red.shade400,
+                      label: l.logout,
+                      onTap: () async {
+                        if (await confirm(context, l.logoutConfirm)) {
+                          await Session.logout();
+                        }
+                      },
+                    ),
+                ],
+              ),
+              MeGroupLabel(l.system),
+              MeCardGroup(
+                children: [
+                  MeRow(
+                    icon: powered ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+                    color: Colors.orange.shade700,
+                    label: powered ? l.proPowered : l.proTitle,
+                    onTap: () async {
+                      await push(context, const ProPage());
+                      Pro.refresh();
+                    },
+                  ),
+                  MeRow(
+                    icon: Icons.settings_outlined,
+                    color: accent,
+                    label: l.settings,
+                    onTap: () => push(context, const SettingsPage()),
+                  ),
+                  MeRow(
+                    icon: Icons.info_outline,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    label: l.about,
+                    badge: AppUpdate.showDot ? const Badge(child: SizedBox(width: 8, height: 8)) : null,
+                    onTap: () => push(context, const AboutPage()),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
             ],
           );
         },

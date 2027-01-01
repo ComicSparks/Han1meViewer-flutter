@@ -38,6 +38,9 @@ class Prefs {
 
   // 播放
   static late final Pref<String> defaultQuality;
+  static late final Pref<bool> preferLocalVideo;
+  static late final Pref<int> bufferMb;
+  static const bufferChoices = [64, 128, 256, 512];
   static late final Pref<double> longPressSpeed;
   static late final Pref<bool> gestures;
   static late final Pref<bool> resumePlayback;
@@ -50,6 +53,7 @@ class Prefs {
 
   // 内容
   static late final Pref<bool> hideComments;
+  static late final Pref<bool> hideMeHubNav;
   static late final Pref<bool> clipboardDetect;
   static late final Pref<String> lastClipboardCode;
   static late final Pref<String> searchSort;
@@ -75,6 +79,8 @@ class Prefs {
     theme = Pref('theme', 'system');
     locale = Pref('locale', 'system');
     defaultQuality = Pref('default_quality', '1080P');
+    preferLocalVideo = Pref('prefer_local_video', true);
+    bufferMb = Pref('buffer_mb', 128);
     longPressSpeed = Pref('long_press_speed', 2.0);
     gestures = Pref('gestures', true);
     resumePlayback = Pref('resume_playback', true);
@@ -85,6 +91,7 @@ class Prefs {
     keyframeCountdownSec = Pref('keyframe_countdown', 10);
     keyframeShowPrompt = Pref('keyframe_show_prompt', true);
     hideComments = Pref('hide_comments', false);
+    hideMeHubNav = Pref('hide_me_hub_nav', false);
     clipboardDetect = Pref('clipboard_detect', false);
     lastClipboardCode = Pref('last_clipboard_code', '');
     searchSort = Pref('search_sort', '');
